@@ -7,6 +7,7 @@ ksp = "2.3.6"
 hilt = "2.60.1"
 hiltNavigationCompose = "1.2.0"
 coreKtx = "1.16.0"
+splashscreen = "1.2.0"
 composeBom = "2025.05.01"
 activityCompose = "1.10.1"
 lifecycle = "2.9.0"
@@ -20,6 +21,7 @@ retrofit = "2.11.0"
 okhttp = "4.12.0"
 kotlinxSerializationJson = "1.11.0"
 junit = "4.13.2"
+snakeyaml = "2.4"
 androidxJunit = "1.3.0"
 espressoCore = "3.7.0"
 
@@ -29,6 +31,7 @@ android-gradlePlugin = { group = "com.android.tools.build", name = "gradle", ver
 kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
 
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashscreen" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 
 # Compose (versions from the BOM)
@@ -73,6 +76,8 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+# Test only: reads the pinned OpenAPI contract in core/network's ContractDriftTest.
+snakeyaml = { group = "org.yaml", name = "snakeyaml", version.ref = "snakeyaml" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "androidxJunit" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 
@@ -91,3 +96,4 @@ tototwende-android-library = { id = "tototwende.android.library" }
 tototwende-android-compose = { id = "tototwende.android.compose" }
 tototwende-hilt = { id = "tototwende.hilt" }
 tototwende-jvm-library = { id = "tototwende.jvm.library" }
+tototwende-contract = { id = "tototwende.contract" }

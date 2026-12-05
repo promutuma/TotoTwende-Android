@@ -40,6 +40,10 @@ gradlePlugin {
             id = "tototwende.hilt"
             implementationClass = "HiltConventionPlugin"
         }
+        register("contract") {
+            id = "tototwende.contract"
+            implementationClass = "ContractConventionPlugin"
+        }
         register("jvmLibrary") {
             id = "tototwende.jvm.library"
             implementationClass = "JvmLibraryConventionPlugin"

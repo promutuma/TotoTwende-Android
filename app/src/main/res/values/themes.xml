@@ -6,4 +6,13 @@
         <item name="android:windowBackground">@color/night_navy</item>
         <item name="android:colorBackground">@color/night_navy</item>
     </style>
+
+    <!-- Launch screen (Splash Screen API, notes §07 3.2): the app icon on navy, then the
+         Compose intro takes over with the same icon so the hand-off is seamless. -->
+    <style name="Theme.TotoTwende.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/night_navy</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/launcher_background</item>
+        <item name="postSplashScreenTheme">@style/Theme.TotoTwende</item>
+    </style>
 </resources>

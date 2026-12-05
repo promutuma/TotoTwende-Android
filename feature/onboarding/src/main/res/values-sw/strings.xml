@@ -15,4 +15,22 @@
     <string name="chooser_field_test_note">Toleo la majaribio: zana za majaribio za kompyuta kibao ya basi pekee zinapatikana.</string>
     <string name="chooser_parent_unavailable">Hali ya mzazi haipo kwenye toleo hili la majaribio.</string>
     <string name="chooser_ok">Sawa</string>
+
+    <!-- Opening animation and "How TotoTwende works" -->
+    <string name="intro_tagline">Mtoto, twende!</string>
+    <string name="intro_logo_description">TotoTwende, bidhaa ya EELAM Innovations</string>
+    <string name="intro_skip">Ruka</string>
+    <string name="how_title">Jinsi TotoTwende inavyofanya kazi</string>
+    <string name="how_back">Rudi</string>
+    <string name="how_skip">Ruka</string>
+    <string name="how_next">Endelea</string>
+    <string name="how_start">Anza</string>
+    <string name="how_page_of">Ukurasa %1$d kati ya %2$d</string>
+    <string name="how_tap_title">Gusa unapopanda, gusa unaposhuka</string>
+    <string name="how_tap_body">Kila mtoto hugusa kadi yake ya shule kwenye kifaa cha basi anapopanda na anaposhuka. Kifaa hujibu kwa sauti na ishara wazi kwenye skrini.</string>
+    <string name="how_parents_title">Wazazi wanajua papo hapo</string>
+    <string name="how_parents_body">Wazazi hupokea ujumbe mtoto wao anapopanda au kushuka basi, na wanaweza kufuatilia basi kwenye ramani safari ikiendelea.</string>
+    <string name="how_private_title">Salama na faragha</string>
+    <string name="how_private_body">Hakuna picha za watoto, kamwe. Mahali basi lilipo huonyeshwa wakati wa safari pekee. Kila familia huona watoto wake tu.</string>
+    <string name="how_field_test_note">Toleo la majaribio: tumia kadi za majaribio na majina ya kubuni pekee.</string>
 </resources>

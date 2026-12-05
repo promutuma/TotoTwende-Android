@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark logo layer 1 of 4: the smiling bus without its tap waves. Generated from docs/logo/tototwende-logo-dark.svg (brand guide v1.0) by
+     splitting it into layers that share one viewport, so stacked they are the dark logo.
+     Never edit by hand or retype the lettering: core/designsystem/tools/split_dark_logo.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="39.9dp"
+    android:viewportWidth="739"
+    android:viewportHeight="164">
+    <group android:translateX="-4" android:translateY="-12">
+        <path android:fillColor="#C9D2E8" android:pathData="M25,69h6a3,3 0 0,1 3,3v0a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-0a3,3 0 0,1 3,-3z" />
+        <path android:fillColor="#C9D2E8" android:pathData="M18,64h0a6,6 0 0,1 6,6v16a6,6 0 0,1 -6,6h-0a6,6 0 0,1 -6,-6v-16a6,6 0 0,1 6,-6z" />
+        <path android:fillColor="#C9D2E8" android:pathData="M169,69h6a3,3 0 0,1 3,3v0a3,3 0 0,1 -3,3h-6a3,3 0 0,1 -3,-3v-0a3,3 0 0,1 3,-3z" />
+        <path android:fillColor="#C9D2E8" android:pathData="M182,64h0a6,6 0 0,1 6,6v16a6,6 0 0,1 -6,6h-0a6,6 0 0,1 -6,-6v-16a6,6 0 0,1 6,-6z" />
+        <path android:fillColor="#C9D2E8" android:pathData="M52,146h16a8,8 0 0,1 8,8v6a8,8 0 0,1 -8,8h-16a8,8 0 0,1 -8,-8v-6a8,8 0 0,1 8,-8z" />
+        <path android:fillColor="#C9D2E8" android:pathData="M132,146h16a8,8 0 0,1 8,8v6a8,8 0 0,1 -8,8h-16a8,8 0 0,1 -8,-8v-6a8,8 0 0,1 8,-8z" />
+        <path android:fillColor="#FFC72C" android:pathData="M60,44h80a30,30 0 0,1 30,30v54a30,30 0 0,1 -30,30h-80a30,30 0 0,1 -30,-30v-54a30,30 0 0,1 30,-30z" />
+        <path android:fillColor="#22A861" android:pathData="M80.5,51h39a4.5,4.5 0 0,1 4.5,4.5v0a4.5,4.5 0 0,1 -4.5,4.5h-39a4.5,4.5 0 0,1 -4.5,-4.5v-0a4.5,4.5 0 0,1 4.5,-4.5z" />
+        <path android:fillColor="#1E2A4A" android:pathData="M64,66h72a18,18 0 0,1 18,18v14a18,18 0 0,1 -18,18h-72a18,18 0 0,1 -18,-18v-14a18,18 0 0,1 18,-18z" />
+        <path android:pathData="M70 97 Q80 83 90 97 M110 97 Q120 83 130 97" android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round" />
+        <path android:fillColor="#FFFFFF" android:pathData="M44,134a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M140,134a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z" />
+        <path android:pathData="M78 128 Q100 146 122 128" android:strokeColor="#1E2A4A" android:strokeWidth="8" android:strokeLineCap="round" />
+    </group>
+</vector>

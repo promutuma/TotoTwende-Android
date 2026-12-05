@@ -1,0 +1,35 @@
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches: [main]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    android:
+        name: Android
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: 17
+            - uses: gradle/actions/setup-gradle@v4
+            # test includes ContractDriftTest (core/network): fails if the app's device API
+            # models drift from the pinned contract in contracts/. Every assemble and check
+            # also runs the no-camera guard (N1). Release is unsigned here (no keystore).
+            - run: ./gradlew test lintDebug assembleDebug assembleRelease
+            - uses: actions/upload-artifact@v4
+              if: failure()
+              with:
+                  name: reports
+                  path: '**/build/reports/'
+                  retention-days: 7

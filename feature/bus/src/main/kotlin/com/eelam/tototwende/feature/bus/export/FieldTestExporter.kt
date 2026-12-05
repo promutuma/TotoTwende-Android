@@ -7,19 +7,14 @@ import com.eelam.tototwende.core.database.GpsTestDao
 import com.eelam.tototwende.core.database.NfcTestDao
 import com.eelam.tototwende.core.database.RouteRecordingDao
 import com.eelam.tototwende.core.model.AppInfo
-import com.eelam.tototwende.core.network.DeviceInfo
-import com.eelam.tototwende.core.network.FieldTestApi
-import com.eelam.tototwende.core.network.GpsTestUpload
-import com.eelam.tototwende.core.network.NfcTestUpload
-import com.eelam.tototwende.core.network.RouteRecordingUpload
 import com.eelam.tototwende.core.network.isoUtc
 import com.eelam.tototwende.feature.bus.route.batteryDrain
-import com.eelam.tototwende.feature.bus.sync.FieldTestPayloadMapper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -27,15 +22,18 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 
-/** The JSON file in the export: the same bodies the uploader sends. */
+/**
+ * The JSON file in the export: everything measured, richer than the upload bodies.
+ * v2: records are no longer the upload bodies; route points carry cell generation and dBm.
+ */
 @Serializable
 internal data class FieldTestExport(
-    @SerialName("export_version") val exportVersion: Int = 1,
+    @SerialName("export_version") val exportVersion: Int = 2,
     @SerialName("exported_at") val exportedAt: String,
     val device: DeviceInfo,
-    @SerialName("gps_tests") val gpsTests: List<GpsTestUpload>,
-    @SerialName("route_recordings") val routeRecordings: List<RouteRecordingUpload>,
-    @SerialName("nfc_tests") val nfcTests: List<NfcTestUpload>,
+    @SerialName("gps_tests") val gpsTests: List<GpsTestRecord>,
+    @SerialName("route_recordings") val routeRecordings: List<RouteRecordingRecord>,
+    @SerialName("nfc_tests") val nfcTests: List<NfcTestRecord>,
 )
 
 data class ExportSummary(val gpsTests: Int, val routeRecordings: Int, val nfcSessions: Int) {
@@ -49,7 +47,7 @@ data class ExportSummary(val gpsTests: Int, val routeRecordings: Int, val nfcSes
  */
 class FieldTestExporter @Inject internal constructor(
     @ApplicationContext private val context: Context,
-    private val mapper: FieldTestPayloadMapper,
+    private val mapper: ExportRecordMapper,
     private val gpsDao: GpsTestDao,
     private val nfcDao: NfcTestDao,
     private val routeDao: RouteRecordingDao,
@@ -87,7 +85,7 @@ class FieldTestExporter @Inject internal constructor(
                 zip.write(text.toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
             }
-            entry("field-tests.json", FieldTestApi.json.encodeToString(FieldTestExport.serializer(), bundle))
+            entry("field-tests.json", exportJson.encodeToString(FieldTestExport.serializer(), bundle))
             entry("gps_tests.csv", gpsCsv(gps))
             entry("gps_samples.csv", gpsSamplesCsv(gps))
             entry("route_recordings.csv", routesCsv(routes, recordings.associateBy { it.clientEventId }))
@@ -107,7 +105,7 @@ class FieldTestExporter @Inject internal constructor(
         summary to Intent.createChooser(send, null)
     }
 
-    private fun gpsCsv(tests: List<GpsTestUpload>) = Csv(
+    private fun gpsCsv(tests: List<GpsTestRecord>) = Csv(
         listOf(
             "client_event_id", "run_at", "location_label", "tester_name", "result", "fail_reasons", "samples",
             "accuracy_p50_m", "accuracy_p95_m", "accuracy_max_m", "reference_lat", "reference_lng",
@@ -123,13 +121,13 @@ class FieldTestExporter @Inject internal constructor(
         }
     }.toString()
 
-    private fun gpsSamplesCsv(tests: List<GpsTestUpload>) =
+    private fun gpsSamplesCsv(tests: List<GpsTestRecord>) =
         Csv(listOf("test_id", "ts", "lat", "lng", "accuracy_m", "speed_mps", "provider")).apply {
             tests.forEach { t -> t.fixes.forEach { row(t.clientEventId, it.ts, it.lat, it.lng, it.accuracyM, it.speedMps, it.provider) } }
         }.toString()
 
     private fun routesCsv(
-        routes: List<RouteRecordingUpload>,
+        routes: List<RouteRecordingRecord>,
         entities: Map<String, com.eelam.tototwende.core.database.RouteRecordingEntity>,
     ) = Csv(
         listOf(
@@ -154,22 +152,30 @@ class FieldTestExporter @Inject internal constructor(
         }
     }.toString()
 
-    private fun routePointsCsv(routes: List<RouteRecordingUpload>) = Csv(
-        listOf("recording_id", "seq", "ts", "lat", "lng", "accuracy_m", "speed_mps", "heading", "network", "signal_level"),
+    private fun routePointsCsv(routes: List<RouteRecordingRecord>) = Csv(
+        listOf(
+            "recording_id", "seq", "ts", "lat", "lng", "accuracy_m", "speed_mps", "heading", "network", "signal_level",
+            "cell_generation", "signal_dbm",
+        ),
     ).apply {
         routes.forEach { r ->
-            r.points.forEach { row(r.clientEventId, it.seq, it.ts, it.lat, it.lng, it.accuracyM, it.speedMps, it.heading, it.network, it.signalLevel) }
+            r.points.forEach {
+                row(
+                    r.clientEventId, it.seq, it.ts, it.lat, it.lng, it.accuracyM, it.speedMps, it.heading, it.network,
+                    it.signalLevel, it.cellGeneration, it.signalDbm,
+                )
+            }
         }
     }.toString()
 
-    private fun routeStopsCsv(routes: List<RouteRecordingUpload>) =
+    private fun routeStopsCsv(routes: List<RouteRecordingRecord>) =
         Csv(listOf("recording_id", "seq", "name", "marked_at", "lat", "lng", "accuracy_m", "point_seq")).apply {
             routes.forEach { r ->
                 r.stops.forEach { row(r.clientEventId, it.seq, it.name, it.markedAt, it.location.lat, it.location.lng, it.accuracyM, it.pointSeq) }
             }
         }.toString()
 
-    private fun nfcCsv(sessions: List<NfcTestUpload>) = Csv(
+    private fun nfcCsv(sessions: List<NfcTestRecord>) = Csv(
         listOf(
             "client_event_id", "started_at", "ended_at", "card_label", "tester_name", "conditions", "result",
             "fail_reasons", "target_taps", "attempts", "successful_reads", "failed_reads", "missed", "success_rate",
@@ -187,7 +193,7 @@ class FieldTestExporter @Inject internal constructor(
         }
     }.toString()
 
-    private fun nfcAttemptsCsv(sessions: List<NfcTestUpload>) =
+    private fun nfcAttemptsCsv(sessions: List<NfcTestRecord>) =
         Csv(listOf("session_id", "seq", "at", "outcome", "uid", "techs", "sak", "atqa", "read_ms", "error")).apply {
             sessions.forEach { s ->
                 s.attemptLog.forEach {
@@ -197,6 +203,12 @@ class FieldTestExporter @Inject internal constructor(
         }.toString()
 
     private companion object {
+        /** Every field present, null included, so spreadsheet imports see stable columns. */
+        val exportJson = Json {
+            explicitNulls = true
+            encodeDefaults = true
+        }
+
         val FILE_STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm'Z'").withZone(ZoneOffset.UTC)
     }
 }

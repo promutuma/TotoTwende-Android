@@ -167,18 +167,31 @@
     <string name="export_failed">Could not create the export file.</string>
     <string name="upload_settings">Server settings</string>
     <string name="upload_counts">Uploaded: %1$d · Rejected: %2$d</string>
-    <string name="problem_not_configured">Server not set. Enter the server address and upload token in Server settings.</string>
-    <string name="problem_unauthorized">The server refused the upload token (%1$s). Check Server settings.</string>
+    <string name="problem_not_configured">This tablet is not enrolled. Enrol it in Server settings.</string>
+    <string name="problem_unauthorized">The server refused the token of this tablet (%1$s). Enrol it again in Server settings.</string>
     <string name="problem_endpoint_missing">The server does not accept some results yet (%1$s). They stay on this tablet.</string>
     <string name="problem_unreachable">Could not reach the server (%1$s). It tries again by itself.</string>
     <string name="results_rejected">Rejected by server: %1$s</string>
-    <string name="settings_intro">Ask the project lead for the server address and upload token. Results upload by themselves when there is a network.</string>
+    <string name="settings_intro">Ask the school admin for an enrolment code (dashboard, Devices). A code works once and expires after 15 minutes. Results upload by themselves when there is a network.</string>
     <string name="label_server_url">Server address</string>
     <string name="server_url_placeholder">e.g. https://test.tototwende.example</string>
-    <string name="label_upload_token">Upload token</string>
-    <string name="save">Save</string>
-    <string name="settings_saved">Saved. Uploading waiting results…</string>
     <string name="error_url">Enter an address like https://example.com</string>
+    <string name="problem_revoked">The school removed this tablet from its devices. Results stay on this tablet. Enrol it again in Server settings.</string>
+    <string name="label_enrol_code">Enrolment code</string>
+    <string name="enrol_code_placeholder">e.g. K7Q2M9XD</string>
+    <string name="label_tablet_name">Tablet name (optional)</string>
+    <string name="tablet_name_placeholder">e.g. Field test tablet 1</string>
+    <string name="error_enrol_code">Enter the code from the dashboard</string>
+    <string name="enrol">Enrol tablet</string>
+    <string name="enrol_again">Enrol again</string>
+    <string name="enrol_running">Enrolling…</string>
+    <string name="enrolled_ok">Enrolled. Uploading waiting results…</string>
+    <string name="enrol_invalid_code">The server did not accept this code (%1$s). Codes work once and expire after 15 minutes: ask for a new one.</string>
+    <string name="enrol_too_many">Too many tries from this network. Wait a minute and try again.</string>
+    <string name="enrol_failed">Could not enrol (%1$s). Check the server address and the network.</string>
+    <string name="enrolled_status">Enrolled on %1$s</string>
+    <string name="kv_device_id">Device ID</string>
+    <string name="enrol_replaces_note">Enrolling again gives this tablet a new token. The old one stops working.</string>
 
     <!-- Kiosk redesign after mockups/tablet.html (T1, T20 to T24, T27) -->
     <string name="check_screen_title">Set up this tablet</string>
@@ -312,8 +325,8 @@
     </plurals>
     <string name="kv_rejected">Rejected by server (kept)</string>
     <string name="kv_server">Server</string>
-    <string name="kv_server_set">Set</string>
-    <string name="kv_server_not_set">Not set</string>
+    <string name="kv_server_set">Enrolled</string>
+    <string name="kv_server_not_set">Not enrolled</string>
     <string name="kv_last_attempt">Last upload attempt</string>
     <string name="export_contains">The export is one zip file (JSON and CSV) with every result, for email, Drive or USB.</string>
 

@@ -76,6 +76,10 @@ data class RoutePointEntity(
     val network: String?,
     /** Cellular signal level 0-4 from Android; null on Wi-Fi-only tablets. */
     val signalLevel: Int?,
+    /** Radio generation the modem is camped on: "2g" to "5g"; null without a SIM (v5). */
+    val cellGeneration: String? = null,
+    /** Cellular signal strength in dBm (-150 to 0); null when unknown (v5). */
+    val signalDbm: Int? = null,
 )
 
 /** A stop the recorder marked with "Mark stop". */

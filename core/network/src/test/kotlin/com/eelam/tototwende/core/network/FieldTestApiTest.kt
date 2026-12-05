@@ -2,12 +2,15 @@ package com.eelam.tototwende.core.network
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -21,67 +24,122 @@ class FieldTestApiTest {
 
     private fun api() = FieldTestApi(UploadTarget(server.url("/").toString(), "secret-token"), appVersion = "0.1.0")
 
-    private val gps = GpsTestUpload(
+    private val gps = GpsTestRequest(
         clientEventId = "0193f0a0-0000-7000-8000-000000000001",
         runAt = isoUtc(1_800_000_000_000),
         locationLabel = "School gate",
         testerName = "Tester",
-        durationS = 120,
-        thresholdM = 5.0,
-        samples = 1,
-        accuracyP50M = 3.0,
-        accuracyP95M = 4.0,
-        accuracyMaxM = 4.0,
-        reference = null,
-        cep50M = null,
-        cep95M = null,
-        offsetMaxM = null,
-        result = "pass",
-        failReasons = emptyList(),
-        device = DeviceInfo("Samsung SM-X200", "14", "0.1.0"),
-        fixes = listOf(GpsFixUpload(isoUtc(1_800_000_000_000), -1.2921, 36.8219, 3.0, 0.0, "fused")),
+        samples = List(10) { GpsSample(-1.2921, 36.8219, 3.0) },
     )
 
     @Test
-    fun `posts snake_case json with auth and app headers`() = runTest {
-        server.enqueue(MockResponse().setResponseCode(201))
+    fun `posts the contract body with auth and app headers`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(201).setBody("""{"status":"accepted","id":"x","result":{}}"""))
         assertEquals(UploadOutcome.Accepted, api().upload(gps))
 
         val request = server.takeRequest()
         assertEquals("/api/v1/device/gps-tests", request.path)
         assertEquals("Bearer secret-token", request.getHeader("Authorization"))
         assertEquals("0.1.0", request.getHeader("X-App-Version"))
-        assertEquals("bus", request.getHeader("X-App-Mode"))
+        assertEquals("android", request.getHeader("X-App-Platform"))
         val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
         assertEquals(gps.clientEventId, body["client_event_id"]!!.jsonPrimitive.content)
         assertEquals("2027-01-15T08:00:00Z", body["run_at"]!!.jsonPrimitive.content)
-        assertTrue("explicit null for missing reference", body.containsKey("reference"))
+        assertEquals(10, body["samples"]!!.jsonArray.size)
+        assertEquals("3.0", body["samples"]!!.jsonArray[0].jsonObject["accuracy_m"]!!.jsonPrimitive.content)
+        assertFalse("optional known_point left out, not null", body.containsKey("known_point"))
     }
 
     @Test
-    fun `maps problem json to rejected with its code`() = runTest {
-        server.enqueue(
-            MockResponse().setResponseCode(422)
-                .setHeader("Content-Type", "application/problem+json")
-                .setBody("""{"title":"Invalid","status":422,"code":"validation_failed","detail":"samples < 1"}"""),
+    fun `field logs go to field-logs and leave out the other kind`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(201))
+        val log = FieldLogRequest(
+            clientEventId = "0193f0a0-0000-7000-8000-000000000002",
+            kind = FieldLogRequest.KIND_NFC_READ,
+            recordedAt = isoUtc(1_800_000_000_000),
+            nfcReads = listOf(NfcRead(isoUtc(1_800_000_000_500), "NTAG215", readMs = null, success = false)),
         )
-        assertEquals(UploadOutcome.Rejected(422, "validation_failed", "samples < 1"), api().upload(gps))
+        assertEquals(UploadOutcome.Accepted, api().upload(log))
+        val request = server.takeRequest()
+        assertEquals("/api/v1/device/field-logs", request.path)
+        val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals("nfc_read", body["kind"]!!.jsonPrimitive.content)
+        assertFalse(body.containsKey("connectivity"))
+        val read = body["nfc_reads"]!!.jsonArray[0].jsonObject
+        assertFalse("missed tap has no read_ms", read.containsKey("read_ms"))
+        assertEquals("false", read["success"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `validation error maps to rejected with the first field message`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(422).setHeader("Content-Type", "application/json").setBody(
+                """{"message":"The samples field must have at least 10 items.",
+                   "errors":{"samples":["The samples field must have at least 10 items."]}}""",
+            ),
+        )
+        assertEquals(
+            UploadOutcome.Rejected(422, null, "samples: The samples field must have at least 10 items."),
+            api().upload(gps),
+        )
     }
 
     @Test
     fun `duplicate means already stored`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"status":"duplicate","result":{}}"""))
         server.enqueue(MockResponse().setResponseCode(409))
         assertEquals(UploadOutcome.Accepted, api().upload(gps))
+        assertEquals(UploadOutcome.Accepted, api().upload(gps))
+    }
+
+    @Test
+    fun `revoked tablet is unauthorized with its code`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"message":"Unauthenticated.","code":"device_revoked"}"""))
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"message":"Unauthenticated."}"""))
+        val revoked = api().upload(gps) as UploadOutcome.Unauthorized
+        assertTrue(revoked.revoked)
+        val unknown = api().upload(gps) as UploadOutcome.Unauthorized
+        assertFalse(unknown.revoked)
     }
 
     @Test
     fun `missing endpoint and server errors keep the record pending`() = runTest {
         server.enqueue(MockResponse().setResponseCode(404))
         server.enqueue(MockResponse().setResponseCode(503))
-        server.enqueue(MockResponse().setResponseCode(401))
         assertEquals(UploadOutcome.EndpointMissing, api().upload(gps))
         assertTrue(api().upload(gps) is UploadOutcome.TryLater)
-        assertEquals(UploadOutcome.Unauthorized(401), api().upload(gps))
+    }
+
+    @Test
+    fun `enrol sends the code without a token and returns the device token`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(201)
+                .setBody("""{"token":"tok-123","device_id":"dev-1","tenant_id":"ten-1"}"""),
+        )
+        val outcome = FieldTestApi.enrol(server.url("/").toString(), EnrolRequest("K7Q2M9XD", "Field test tablet", "SM-X200", "0.1.0"), "0.1.0")
+        assertEquals(EnrolOutcome.Enrolled(EnrolResponse("tok-123", "dev-1", "ten-1")), outcome)
+        val request = server.takeRequest()
+        assertEquals("/api/v1/device/enrol", request.path)
+        assertNull(request.getHeader("Authorization"))
+        val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals("K7Q2M9XD", body["code"]!!.jsonPrimitive.content)
+        assertEquals("0.1.0", body["app_version"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `enrol with a bad code or too many tries`() = runTest {
+        server.enqueue(
+            MockResponse().setResponseCode(422).setBody(
+                """{"message":"This code is wrong, used or expired.","errors":{"code":["This code is wrong, used or expired."]}}""",
+            ),
+        )
+        server.enqueue(MockResponse().setResponseCode(429))
+        server.enqueue(MockResponse().setResponseCode(404))
+        val url = server.url("/").toString()
+        val request = EnrolRequest("BADCODE1", "", "SM-X200", "0.1.0")
+        assertEquals(EnrolOutcome.InvalidCode("code: This code is wrong, used or expired."), FieldTestApi.enrol(url, request, "0.1.0"))
+        assertEquals(EnrolOutcome.TooManyTries, FieldTestApi.enrol(url, request, "0.1.0"))
+        assertEquals(EnrolOutcome.Failed("HTTP 404"), FieldTestApi.enrol(url, request, "0.1.0"))
     }
 
     @Test

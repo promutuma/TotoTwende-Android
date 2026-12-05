@@ -9,12 +9,13 @@ import androidx.navigation.compose.rememberNavController
 import com.eelam.tototwende.feature.bus.navigation.BUS_GRAPH_ROUTE
 import com.eelam.tototwende.feature.bus.navigation.busGraph
 import com.eelam.tototwende.feature.bus.ui.LockLandscape
-import com.eelam.tototwende.feature.onboarding.CHOOSER_ROUTE
-import com.eelam.tototwende.feature.onboarding.chooserScreen
+import com.eelam.tototwende.feature.onboarding.INTRO_ROUTE
+import com.eelam.tototwende.feature.onboarding.onboardingGraph
 
 /**
- * Mode router (notes §07.1.2). Field-test build: the mode is not stored yet, so the
- * chooser shows on every cold start. Real builds read the mode from core/mode
+ * Mode router (notes §07.1.2). Every cold start opens with the intro animation, then
+ * "How TotoTwende works" (first launch only), then the chooser. Field-test build: the
+ * mode is not stored yet, so the chooser shows on every cold start. Real builds read the mode from core/mode
  * (DataStore) first and start in the parent or bus graph; it is written only after
  * OTP verification or a successful enrolment.
  */
@@ -26,8 +27,8 @@ fun AppNavHost() {
     // its screens never unlocks and relocks the orientation.
     if (entry?.destination?.hierarchy?.any { it.route == BUS_GRAPH_ROUTE } == true) LockLandscape()
 
-    NavHost(navController = nav, startDestination = CHOOSER_ROUTE) {
-        chooserScreen(onBusTablet = { nav.navigate(BUS_GRAPH_ROUTE) })
+    NavHost(navController = nav, startDestination = INTRO_ROUTE) {
+        onboardingGraph(nav, onBusTablet = { nav.navigate(BUS_GRAPH_ROUTE) })
         busGraph(nav)
     }
 }

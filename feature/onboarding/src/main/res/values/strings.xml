@@ -15,4 +15,22 @@
     <string name="chooser_field_test_note">Field-test version: only the bus tablet field tools are available.</string>
     <string name="chooser_parent_unavailable">Parent mode is not in this field-test version.</string>
     <string name="chooser_ok">OK</string>
+
+    <!-- Opening animation and "How TotoTwende works" -->
+    <string name="intro_tagline">Kid, let\'s go!</string>
+    <string name="intro_logo_description">TotoTwende, a product of EELAM Innovations</string>
+    <string name="intro_skip">Skip</string>
+    <string name="how_title">How TotoTwende works</string>
+    <string name="how_back">Back</string>
+    <string name="how_skip">Skip</string>
+    <string name="how_next">Next</string>
+    <string name="how_start">Get started</string>
+    <string name="how_page_of">Page %1$d of %2$d</string>
+    <string name="how_tap_title">Tap on, tap off</string>
+    <string name="how_tap_body">Each child taps their school card on the bus tablet when getting on and when getting off. The tablet answers with a sound and a clear sign on the screen.</string>
+    <string name="how_parents_title">Parents know right away</string>
+    <string name="how_parents_body">Parents get a message when their child gets on or off the bus, and can follow the bus on a map while the trip is running.</string>
+    <string name="how_private_title">Safe and private</string>
+    <string name="how_private_body">No photos of children, ever. The position of the bus is shared only during a trip. Each family sees only its own children.</string>
+    <string name="how_field_test_note">Field-test version: use test cards and made-up names only.</string>
 </resources>

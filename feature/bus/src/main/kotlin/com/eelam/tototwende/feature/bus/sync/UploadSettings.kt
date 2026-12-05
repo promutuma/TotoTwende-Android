@@ -2,6 +2,7 @@ package com.eelam.tototwende.feature.bus.sync
 
 import android.content.Context
 import androidx.core.content.edit
+import com.eelam.tototwende.core.network.EnrolResponse
 import com.eelam.tototwende.core.network.UploadTarget
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,7 +12,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Why the last upload run stopped short. */
-enum class UploadProblem { NOT_CONFIGURED, UNAUTHORIZED, ENDPOINT_MISSING, UNREACHABLE }
+enum class UploadProblem { NOT_CONFIGURED, UNAUTHORIZED, REVOKED, ENDPOINT_MISSING, UNREACHABLE }
 
 data class UploadReport(
     val atEpochMillis: Long,
@@ -22,11 +23,14 @@ data class UploadReport(
     val detail: String?,
 )
 
+/** What this tablet got from POST /device/enrol. */
+data class Enrolment(val baseUrl: String, val deviceId: String, val tenantId: String, val atEpochMillis: Long)
+
 /**
- * Server address and field-test upload token, typed in on the tablet, plus the last
- * run's report. Field-test build only: plain app-private preferences (backup is off).
- * Real bus mode keeps its device refresh secret in core/auth (Keystore-backed), and
- * gets the server address from the build, not from a text field.
+ * Server address and the device token from enrolment, plus the last run's report.
+ * Field-test build only: plain app-private preferences (backup is off). Real bus mode
+ * keeps its device token in core/auth (Keystore-backed), and gets the server address
+ * from the build, not from a text field.
  */
 @Singleton
 class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
@@ -35,15 +39,35 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
     private val _target = MutableStateFlow(readTarget())
     val target: StateFlow<UploadTarget?> = _target.asStateFlow()
 
+    private val _enrolment = MutableStateFlow(readEnrolment())
+    val enrolment: StateFlow<Enrolment?> = _enrolment.asStateFlow()
+
     private val _lastReport = MutableStateFlow(readReport())
     val lastReport: StateFlow<UploadReport?> = _lastReport.asStateFlow()
 
-    fun save(baseUrl: String, token: String) {
+    /** The server address typed last, kept even when the tablet is not enrolled. */
+    val lastBaseUrl: String get() = prefs.getString(KEY_URL, null).orEmpty()
+
+    fun saveEnrolment(baseUrl: String, response: EnrolResponse) {
         prefs.edit {
             putString(KEY_URL, baseUrl.trim())
-            putString(KEY_TOKEN, token.trim())
+            putString(KEY_TOKEN, response.token)
+            putString(KEY_DEVICE_ID, response.deviceId)
+            putString(KEY_TENANT_ID, response.tenantId)
+            putLong(KEY_ENROLLED_AT, System.currentTimeMillis())
         }
-        _target.value = readTarget()
+        refresh()
+    }
+
+    /** After a device_revoked answer: the token is dead; keep the address for re-enrolling. */
+    fun forgetToken() {
+        prefs.edit {
+            remove(KEY_TOKEN)
+            remove(KEY_DEVICE_ID)
+            remove(KEY_TENANT_ID)
+            remove(KEY_ENROLLED_AT)
+        }
+        refresh()
     }
 
     fun record(report: UploadReport) {
@@ -57,10 +81,25 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
         _lastReport.value = report
     }
 
+    private fun refresh() {
+        _target.value = readTarget()
+        _enrolment.value = readEnrolment()
+    }
+
+    /** Only an enrolled token counts: a token typed in by an older build has no device ID. */
     private fun readTarget(): UploadTarget? {
         val url = prefs.getString(KEY_URL, null).orEmpty()
         val token = prefs.getString(KEY_TOKEN, null).orEmpty()
-        return if (url.isBlank() || token.isBlank()) null else UploadTarget(url, token)
+        val enrolled = !prefs.getString(KEY_DEVICE_ID, null).isNullOrBlank()
+        return if (url.isBlank() || token.isBlank() || !enrolled) null else UploadTarget(url, token)
+    }
+
+    private fun readEnrolment(): Enrolment? {
+        val url = prefs.getString(KEY_URL, null) ?: return null
+        val deviceId = prefs.getString(KEY_DEVICE_ID, null) ?: return null
+        val tenantId = prefs.getString(KEY_TENANT_ID, null) ?: return null
+        if (prefs.getString(KEY_TOKEN, null).isNullOrBlank()) return null
+        return Enrolment(url, deviceId, tenantId, prefs.getLong(KEY_ENROLLED_AT, 0))
     }
 
     private fun readReport(): UploadReport? {
@@ -77,6 +116,9 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
     private companion object {
         const val KEY_URL = "base_url"
         const val KEY_TOKEN = "token"
+        const val KEY_DEVICE_ID = "device_id"
+        const val KEY_TENANT_ID = "tenant_id"
+        const val KEY_ENROLLED_AT = "enrolled_at"
         const val KEY_AT = "last_at"
         const val KEY_UPLOADED = "last_uploaded"
         const val KEY_REJECTED = "last_rejected"

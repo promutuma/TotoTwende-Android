@@ -177,6 +177,7 @@ class RouteRecorder @Inject constructor(
         // Fused location can replay a cached fix first; keep only fresh ones.
         if (fix.timeEpochMillis < recording.startedAtEpochMillis - STALE_TOLERANCE_MILLIS) return@withLock
         val network = monitor.currentNetwork()
+        val cell = monitor.cellSignal()
         buffer += RoutePointEntity(
             recordingId = recording.recordingId,
             seq = nextPointSeq++,
@@ -187,7 +188,9 @@ class RouteRecorder @Inject constructor(
             speedMps = fix.speedMps,
             bearingDeg = fix.bearingDeg,
             network = network.name,
-            signalLevel = monitor.cellSignalLevel(),
+            signalLevel = cell?.level,
+            cellGeneration = cell?.generation,
+            signalDbm = cell?.dbm,
         )
         lastFix = fix
         lastFixElapsedMillis = SystemClock.elapsedRealtime()

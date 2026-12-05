@@ -334,12 +334,15 @@ private fun androidx.compose.foundation.layout.ColumnScope.UploadSide(
     val report = state.lastReport
     when {
         state.running -> InlineNote(stringResource(R.string.upload_running), null, icon = DsR.drawable.ms_sync)
+        !state.configured && report?.problem == UploadProblem.REVOKED ->
+            InlineNote(stringResource(R.string.problem_revoked), StatusLevel.BAD)
         !state.configured -> InlineNote(stringResource(R.string.problem_not_configured), StatusLevel.WARN)
         report != null -> {
             InlineNote(stringResource(R.string.upload_counts, report.uploaded, report.rejected), null, icon = DsR.drawable.ms_cloud_upload)
             val detail = report.detail ?: stringResource(R.string.value_missing)
             when (report.problem) {
                 UploadProblem.UNAUTHORIZED -> InlineNote(stringResource(R.string.problem_unauthorized, detail), StatusLevel.BAD)
+                UploadProblem.REVOKED -> InlineNote(stringResource(R.string.problem_revoked), StatusLevel.BAD)
                 UploadProblem.ENDPOINT_MISSING -> InlineNote(stringResource(R.string.problem_endpoint_missing, detail), StatusLevel.WARN)
                 UploadProblem.UNREACHABLE -> InlineNote(stringResource(R.string.problem_unreachable, detail), StatusLevel.WARN)
                 UploadProblem.NOT_CONFIGURED, null -> Unit

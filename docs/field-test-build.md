@@ -11,9 +11,12 @@ Back to the [repository README](../README.md).
 One app, `com.eelam.tototwende` (debug builds: `com.eelam.tototwende.debug`), ADR-006.
 The launcher icon is the green "smiling bus" (`logo/BRAND-GUIDE.md` §7); there is no separate bus icon.
 
+- Every start: the splash, then a short logo animation (tap to skip). The first start on a device
+  also shows **"How TotoTwende works"** (three pages: the tap, what parents see, privacy); the
+  chooser's button reopens it.
 - First launch: **"How will this device be used?"** (`07-android-apps.md` §1.2). Stub: parent mode
-  is not built; "School bus tablet" goes straight to the field tools, with no enrolment; the choice is
-  not stored, so the chooser shows on every cold start.
+  is not built; "School bus tablet" goes straight to the field tools (enrolment is only needed to
+  upload, see below); the choice is not stored, so the chooser shows on every cold start.
 - Bus mode field tools: approved-device check, GPS accuracy test, NFC read test, route recording
   (marked stops, connectivity log, share of fixes under 5 m, battery result), saved results,
   **upload** and **export**. Every bus-mode screen shows the navy "BUS MODE" badge.
@@ -65,10 +68,29 @@ connected device.
 
 ## Configure uploads
 
-On the tablet: **Saved test results → Server settings**: the server address and the field-test
-upload token from the project lead. Results then upload by themselves whenever there is a network
-(WorkManager, with retries); "Upload now" starts a run at once. The request bodies are in
-[field-test-upload-api.md](field-test-upload-api.md).
+Uploads use the device API of `tototwende-web` (`contracts/openapi/api-v1.yaml`), so the tablet
+must be **enrolled** in a school first:
+
+1. In the school dashboard (Devices), a school admin creates an enrolment code for the tablet.
+   For the field tests use a test school, never a real one. The code is 8 characters, works once
+   and expires after 15 minutes.
+2. On the tablet: **Saved test results → Server settings**: the server address, the code and an
+   optional tablet name, then **Enrol tablet** (`POST /device/enrol`). The tablet keeps the device
+   token it gets back and shows its device ID.
+
+Results then upload by themselves whenever there is a network (WorkManager, with retries);
+"Upload now" starts a run at once. If the school removes the tablet (the server answers
+`device_revoked`), the tablet drops its token and asks to be enrolled again; results stay on it.
+
+| Result | Endpoint | What is sent |
+|---|---|---|
+| GPS accuracy test | `POST /device/gps-tests` | Every fix with a reported accuracy (lat, lng, accuracy), the surveyed point if given. The server works out p50/p95/CEP and pass/fail itself. |
+| Route recording | `POST /device/route-recordings` | The simplified shape (Douglas-Peucker, 5 m) and the marked stops. Arrives as a draft route. |
+| Route connectivity | `POST /device/field-logs`, `kind: connectivity` | One sample per fix: network (`none`, `2g` to `5g`, `wifi`) and cellular signal in dBm. Up to 5,000 per log, so a long ride sends more than one. |
+| NFC read test | `POST /device/field-logs`, `kind: nfc_read` | Every tap: card type (the card label), read time, success. |
+
+The tablet's own summaries (p95, battery, offline stretches, random-UID cards) are not uploaded;
+they are in the export. A route counts as uploaded only once its connectivity logs are stored too.
 
 Release builds accept **HTTPS only**. Debug builds also allow plain HTTP, but to dev hosts only
 (`14-engineering-handbook.md` §6):
@@ -86,9 +108,9 @@ Drive, Bluetooth, USB). It contains:
 
 | File | What |
 |---|---|
-| `field-tests.json` | Every result, in the exact upload format (can be replayed to the server). |
+| `field-tests.json` | Every result with everything the tablet measured (`export_version` 2). Richer than the upload bodies, so it is not in the upload format. |
 | `gps_tests.csv`, `gps_samples.csv` | GPS test summaries and every fix. |
-| `route_recordings.csv`, `route_points.csv`, `route_stops.csv` | Route summaries (including the battery result, share of fixes under 5 m, offline share), every fix with network type and signal, marked stops. |
+| `route_recordings.csv`, `route_points.csv`, `route_stops.csv` | Route summaries (including the battery result, share of fixes under 5 m, offline share), every fix with network type, signal level, cell generation and dBm, marked stops. |
 | `nfc_tests.csv`, `nfc_attempts.csv` | NFC session summaries and every tap. |
 
 The file name ends with the export time in UTC (`...-20270105-0641Z.zip`). Exporting does not change
@@ -111,9 +133,13 @@ The tap routine with handlers is observed and written up in the findings memo; t
 
 - Not encrypted at rest: SQLCipher comes before any roster is stored (sprint S1). Use test cards and
   fake names only.
-- The upload token is stored in app-private preferences (backup is off). Real bus mode keeps its
-  device secret in the Keystore (`core/auth`).
-- No kiosk mode, no enrolment, no coordinator PIN, no parent mode.
+- The device token is stored in app-private preferences (backup is off). Real bus mode keeps it in
+  Keystore-backed storage (`core/auth`), as the contract asks.
+- Enrolment is for uploads only: no roster, no handler PIN, no config fetch. No kiosk mode, no
+  coordinator PIN, no parent mode.
+- The cell generation is the radio the modem is camped on (with 5G NSA, NR wins), which is close to
+  but not always the data network. Route fixes recorded by builds before this one have no
+  generation; their cellular samples are left out of the connectivity upload (they are in the export).
 - Design system is partly applied: brand colours and the launcher icon are in; the dark kiosk theme for
   bus mode, Poppins headings and Material Symbols Rounded icons (`14-engineering-handbook.md` §9) are not.
 - Kiswahili strings are a draft and need review by a native speaker.

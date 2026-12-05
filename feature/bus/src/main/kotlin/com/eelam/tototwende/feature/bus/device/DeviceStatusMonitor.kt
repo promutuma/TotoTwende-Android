@@ -9,6 +9,13 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
+import android.telephony.CellSignalStrength
+import android.telephony.CellSignalStrengthCdma
+import android.telephony.CellSignalStrengthGsm
+import android.telephony.CellSignalStrengthLte
+import android.telephony.CellSignalStrengthNr
+import android.telephony.CellSignalStrengthTdscdma
+import android.telephony.CellSignalStrengthWcdma
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import com.eelam.tototwende.core.location.LocationHardware
@@ -29,6 +36,9 @@ import javax.inject.Singleton
 const val BUS_MODE_MIN_SDK = Build.VERSION_CODES.Q
 
 enum class NetworkKind { NONE, WIFI, CELLULAR, OTHER }
+
+/** [level] 0-4; [generation] "2g" to "5g"; [dbm] -150 to 0. */
+data class CellSignal(val level: Int, val generation: String?, val dbm: Int?)
 
 data class BatteryState(val percent: Int, val charging: Boolean)
 
@@ -73,13 +83,28 @@ class DeviceStatusMonitor @Inject constructor(
      */
     fun currentNetwork(): NetworkKind = networkState.value
 
-    /** Cellular signal level 0-4, or null on tablets without a SIM or telephony. */
-    fun cellSignalLevel(): Int? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            context.getSystemService(TelephonyManager::class.java)?.signalStrength?.level
-        } else {
-            null // bus mode needs Android 10 anyway
+    /**
+     * Cellular signal right now, or null on tablets without a SIM or telephony. Needs no
+     * permission. The generation is the radio the modem is camped on (with 5G NSA both LTE
+     * and NR report; NR wins), which is close to but not always the data network.
+     */
+    fun cellSignal(): CellSignal? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null // bus mode needs Android 10
+        val strength = context.getSystemService(TelephonyManager::class.java)?.signalStrength ?: return null
+        val cells = strength.cellSignalStrengths
+        fun CellSignalStrength.validDbm() = dbm.takeIf { it in -150..0 }
+        val best = cells.firstOrNull { it is CellSignalStrengthNr && it.validDbm() != null }
+            ?: cells.firstOrNull { it.validDbm() != null }
+            ?: cells.firstOrNull()
+        val generation = when (best) {
+            is CellSignalStrengthNr -> "5g"
+            is CellSignalStrengthLte -> "4g"
+            is CellSignalStrengthWcdma, is CellSignalStrengthTdscdma -> "3g"
+            is CellSignalStrengthGsm, is CellSignalStrengthCdma -> "2g"
+            else -> null
         }
+        return CellSignal(level = strength.level, generation = generation, dbm = best?.validDbm())
+    }
 
     fun batteryNow(): BatteryState? =
         ContextCompat.registerReceiver(

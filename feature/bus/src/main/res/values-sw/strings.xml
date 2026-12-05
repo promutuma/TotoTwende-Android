@@ -163,18 +163,31 @@
     <string name="export_failed">Imeshindwa kutengeneza faili la kuhamisha.</string>
     <string name="upload_settings">Mipangilio ya seva</string>
     <string name="upload_counts">Zimepakiwa: %1$d · Zimekataliwa: %2$d</string>
-    <string name="problem_not_configured">Seva haijawekwa. Weka anwani ya seva na tokeni ya kupakia kwenye Mipangilio ya seva.</string>
-    <string name="problem_unauthorized">Seva imekataa tokeni ya kupakia (%1$s). Angalia Mipangilio ya seva.</string>
+    <string name="problem_not_configured">Kifaa hiki hakijasajiliwa. Kisajili kwenye Mipangilio ya seva.</string>
+    <string name="problem_unauthorized">Seva imekataa tokeni ya kifaa hiki (%1$s). Kisajili tena kwenye Mipangilio ya seva.</string>
     <string name="problem_endpoint_missing">Seva bado haipokei baadhi ya matokeo (%1$s). Yanabaki kwenye kompyuta kibao hii.</string>
     <string name="problem_unreachable">Imeshindwa kufikia seva (%1$s). Itajaribu tena yenyewe.</string>
     <string name="results_rejected">Imekataliwa na seva: %1$s</string>
-    <string name="settings_intro">Omba anwani ya seva na tokeni ya kupakia kutoka kwa kiongozi wa mradi. Matokeo hupakiwa yenyewe kukiwa na mtandao.</string>
+    <string name="settings_intro">Omba msimbo wa kusajili kutoka kwa msimamizi wa shule (dashibodi, Vifaa). Msimbo hutumika mara moja na huisha baada ya dakika 15. Matokeo hupakiwa yenyewe kukiwa na mtandao.</string>
     <string name="label_server_url">Anwani ya seva</string>
     <string name="server_url_placeholder">mf. https://test.tototwende.example</string>
-    <string name="label_upload_token">Tokeni ya kupakia</string>
-    <string name="save">Hifadhi</string>
-    <string name="settings_saved">Imehifadhiwa. Inapakia matokeo yanayosubiri…</string>
     <string name="error_url">Weka anwani kama https://example.com</string>
+    <string name="problem_revoked">Shule imeondoa kifaa hiki kwenye vifaa vyake. Matokeo yanabaki kwenye kifaa hiki. Kisajili tena kwenye Mipangilio ya seva.</string>
+    <string name="label_enrol_code">Msimbo wa kusajili</string>
+    <string name="enrol_code_placeholder">mf. K7Q2M9XD</string>
+    <string name="label_tablet_name">Jina la kifaa (si lazima)</string>
+    <string name="tablet_name_placeholder">mf. Kifaa cha majaribio 1</string>
+    <string name="error_enrol_code">Weka msimbo kutoka kwenye dashibodi</string>
+    <string name="enrol">Sajili kifaa</string>
+    <string name="enrol_again">Sajili tena</string>
+    <string name="enrol_running">Inasajili…</string>
+    <string name="enrolled_ok">Kimesajiliwa. Inapakia matokeo yanayosubiri…</string>
+    <string name="enrol_invalid_code">Seva haikukubali msimbo huu (%1$s). Msimbo hutumika mara moja na huisha baada ya dakika 15: omba mpya.</string>
+    <string name="enrol_too_many">Majaribio mengi mno kutoka mtandao huu. Subiri dakika moja ujaribu tena.</string>
+    <string name="enrol_failed">Imeshindwa kusajili (%1$s). Angalia anwani ya seva na mtandao.</string>
+    <string name="enrolled_status">Kimesajiliwa tarehe %1$s</string>
+    <string name="kv_device_id">Kitambulisho cha kifaa</string>
+    <string name="enrol_replaces_note">Kusajili tena kunaipa kifaa hiki tokeni mpya. Ya zamani inaacha kufanya kazi.</string>
 
     <!-- Muundo mpya kufuata mockups/tablet.html (T1, T20 hadi T24, T27). Rasimu: inahitaji kukaguliwa na mzungumzaji asilia. -->
     <string name="check_screen_title">Andaa kompyuta kibao hii</string>
@@ -308,8 +321,8 @@
     </plurals>
     <string name="kv_rejected">Yaliyokataliwa na seva (yamehifadhiwa)</string>
     <string name="kv_server">Seva</string>
-    <string name="kv_server_set">Imewekwa</string>
-    <string name="kv_server_not_set">Haijawekwa</string>
+    <string name="kv_server_set">Kimesajiliwa</string>
+    <string name="kv_server_not_set">Hakijasajiliwa</string>
     <string name="kv_last_attempt">Jaribio la mwisho la kupakia</string>
     <string name="export_contains">Faili moja la zip (JSON na CSV) lenye kila tokeo, kwa barua pepe, Drive au USB.</string>
 

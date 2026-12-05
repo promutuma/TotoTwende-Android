@@ -50,7 +50,14 @@ internal class FieldTestUploader @Inject constructor(
                     endpointMissing = "HTTP 404"; true // other kinds may still work
                 }
                 is UploadOutcome.Unauthorized -> {
-                    report(uploaded, rejected, UploadProblem.UNAUTHORIZED, "HTTP ${outcome.status}"); false
+                    if (outcome.revoked) {
+                        // The school removed this tablet: drop the token, it must enrol again.
+                        settings.forgetToken()
+                        report(uploaded, rejected, UploadProblem.REVOKED, outcome.code)
+                    } else {
+                        report(uploaded, rejected, UploadProblem.UNAUTHORIZED, "HTTP ${outcome.status}")
+                    }
+                    false
                 }
                 is UploadOutcome.TryLater -> {
                     report(uploaded, rejected, UploadProblem.UNREACHABLE, outcome.reason); false
@@ -58,7 +65,7 @@ internal class FieldTestUploader @Inject constructor(
             }
 
         for (rec in routeDao.pendingRecordings()) {
-            if (!handle(rec.clientEventId, api.upload(mapper.route(rec)), routeDao::setSyncStatus)) return stopOrRetry()
+            if (!handle(rec.clientEventId, uploadRoute(api, mapper.route(rec)), routeDao::setSyncStatus)) return stopOrRetry()
         }
         for (test in gpsDao.pendingTests()) {
             if (!handle(test.clientEventId, api.upload(mapper.gps(test)), gpsDao::setSyncStatus)) return stopOrRetry()
@@ -71,9 +78,28 @@ internal class FieldTestUploader @Inject constructor(
         return RunResult.DONE
     }
 
-    /** Unauthorized needs a person to fix settings; anything else is worth retrying. */
-    private fun stopOrRetry(): RunResult =
-        if (settings.lastReport.value?.problem == UploadProblem.UNAUTHORIZED) RunResult.STOP else RunResult.RETRY
+    /**
+     * The route, then its connectivity logs. Synced only when all are stored; each is
+     * idempotent, so a retry resends the route harmlessly (the server answers duplicate).
+     */
+    private suspend fun uploadRoute(api: FieldTestApi, route: RouteUpload): UploadOutcome {
+        val outcome = api.upload(route.recording)
+        if (outcome != UploadOutcome.Accepted) return outcome
+        for (log in route.connectivityLogs) {
+            when (val logOutcome = api.upload(log)) {
+                UploadOutcome.Accepted -> Unit
+                is UploadOutcome.Rejected -> return logOutcome.copy(detail = "connectivity log: ${logOutcome.detail.orEmpty()}")
+                else -> return logOutcome
+            }
+        }
+        return UploadOutcome.Accepted
+    }
+
+    /** Unauthorized or revoked needs a person to fix settings; anything else is worth retrying. */
+    private fun stopOrRetry(): RunResult = when (settings.lastReport.value?.problem) {
+        UploadProblem.UNAUTHORIZED, UploadProblem.REVOKED -> RunResult.STOP
+        else -> RunResult.RETRY
+    }
 
     private fun report(uploaded: Int, rejected: Int, problem: UploadProblem?, detail: String?) {
         settings.record(UploadReport(System.currentTimeMillis(), uploaded, rejected, problem, detail))

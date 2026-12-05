@@ -1,0 +1,2349 @@
+openapi: 3.1.0
+info:
+    title: TotoTwende API v1 (device + parent)
+    version: 1.0.0-draft.2
+    summary: Contract for the one TotoTwende Android app, in bus mode (/api/v1/device) and parent mode (/api/v1/parent).
+    description: |
+        Source of truth for the TotoTwende mobile APIs. When this file and the developer notes
+        (04, API and Real-time Contracts) disagree, this file wins and the notes get fixed.
+
+        It lives in the `tototwende-web` repository (ADR-014). On each release tag CI publishes it,
+        with the WebSocket schemas in `contracts/ws/`, as a versioned contract artifact; the
+        `tototwende-app` repository pins a version and fails CI on drift. Within `/api/v1` changes are
+        additive only.
+
+        There is one Android app (`com.eelam.tototwende`, ADR-006). An install runs in one mode at a
+        time: **bus mode** (school tablet, device token, `/device/*`) or **parent mode** (parent's phone,
+        parent token, `/parent/*`). The mode is chosen at first launch and is not a security boundary:
+        the server authorises by token type.
+
+        Every operation carries `x-status` (`implemented` = served by the backend today, covered by
+        feature tests; `planned` = agreed shape, not built yet) and `x-sprint` (the sprint that
+        delivers it: P0 = Phase 0 field tests, S1..S4 = MVP sprints).
+
+        ## Conventions
+        - JSON, `snake_case` keys, UTF-8.
+        - IDs are UUID strings. Client-created IDs (`client_event_id`, offline trip ids) should be
+          UUIDv7 generated on the device.
+        - Timestamps are RFC 3339 in UTC with a `Z` suffix (`2027-04-26T03:52:10Z`).
+        - Coordinates are WGS84 decimal degrees, 6 decimals are enough.
+        - **Coordinates only travel device → server**, and server → parent only in
+          `GET /parent/children/{student_id}/live` while the child's trip is active. No other parent
+          response, push payload or history entry carries a location.
+        - Batch and event uploads carry a `client_event_id`. Uploads are idempotent on it: replaying
+          a request never creates a second row and returns the same ids and results, marked
+          `duplicate`. Retry freely after a timeout.
+        - Other mutating calls may send an `Idempotency-Key` header (planned).
+        - The app sends `X-App-Version`, `X-App-Platform` and `X-App-Mode` (`parent` or `bus`); the
+          server may answer `426` with `code: app_update_required` (planned). A `/device/*` call with
+          `X-App-Mode: parent`, or a `/parent/*` call with `X-App-Mode: bus`, answers
+          `409 code: app_mode_mismatch` (planned).
+        - `Accept-Language: en` or `sw` selects the language of human-readable messages.
+        - Cursor pagination: `?cursor=&limit=` → `{ data: [...], next_cursor }`; `next_cursor` is
+          null on the last page.
+
+        ## Errors
+        Errors are JSON `{ "message": "...", "code"?: "...", "errors"?: {...} }`. `message` is
+        human-readable and may change; `code` is a stable machine string to branch on (planned:
+        today's implemented endpoints send only `message`). Validation failures are `422` with
+        `errors` keyed by field (dot paths for nested fields: `samples.3.lat`).
+
+        ## Product rules reflected here
+        - N1: no photo, image or avatar fields anywhere (students, guardians, tablet handlers).
+        - N6: a parent sees only their own children. Another child's id answers `404`, not `403`.
+        - N9: the state for a child without a tap is `no_tap_recorded`, shown as "No tap recorded".
+          Never "absent".
+        - N10: driver and tablet-handler phone numbers never appear in a parent response. Parent
+          response schemas set `additionalProperties: false` so contract tests catch new fields.
+servers:
+    - url: https://{host}/api/v1
+      variables:
+          host:
+              default: api.tototwende.example
+              description: Environment host (staging / production). Local dev is http://localhost:8080/api/v1.
+tags:
+    - name: Device enrolment
+    - name: Device setup
+    - name: Device trips
+    - name: Device ingest
+    - name: Device field tests
+      description: Phase 0 field-test uploads from the test tablets (implemented).
+    - name: Parent auth
+    - name: Parent children
+    - name: Parent settings
+security: []
+
+paths:
+    # ---------------------------------------------------------------- device
+    /device/enrol:
+        post:
+            tags: [Device enrolment]
+            operationId: deviceEnrol
+            summary: Enrol a tablet with a one-time code from the school dashboard
+            description: |
+                A school admin generates an 8-character enrolment code in the dashboard. The code is
+                single use and expires (15 minutes). The response shows the device token **once**; the
+                server stores only its SHA-256 hash. Store it in the Android Keystore-backed storage.
+                An invalid, expired or already used code answers `422` with the error on `code`
+                (the response does not say which of the three, so codes can't be probed).
+                Rate limited per client IP.
+            x-status: implemented
+            x-sprint: S1
+            security: []
+            parameters:
+                - $ref: '#/components/parameters/AppVersion'
+                - $ref: '#/components/parameters/AppPlatform'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/EnrolRequest'
+                        example:
+                            code: K7Q2M9XD
+                            label: Bus KDA 123A tablet
+                            model: Samsung SM-T225
+                            app_version: 1.0.0
+            responses:
+                '201':
+                    description: Enrolled. The token is never shown again.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/EnrolResponse'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/TooManyRequests'
+
+    /device/config:
+        get:
+            tags: [Device setup]
+            operationId: deviceConfig
+            summary: Tablet configuration
+            description: |
+                Ping intervals, tablet-relevant tenant settings (N11: per-school behaviour is
+                configuration), tablet handlers (id + name only, no phone, no photo), the key for
+                hashing card UIDs, feature flags and the minimum app version. Fetch at start-up and on
+                an `update_config` push.
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - deviceToken: []
+            parameters:
+                - $ref: '#/components/parameters/AppVersion'
+                - $ref: '#/components/parameters/AppPlatform'
+            responses:
+                '200':
+                    description: Current configuration
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeviceConfig'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '426':
+                    $ref: '#/components/responses/UpgradeRequired'
+
+    /device/roster:
+        get:
+            tags: [Device setup]
+            operationId: deviceRoster
+            summary: Route roster (students on the route, by name and stop only)
+            description: |
+                Name + stop only (proposal §7.3): no photos, no guardian data, no phone numbers.
+                Students without active consent or an active card come back with `trackable: false`
+                (N4: they are not put on a trip manifest and trigger no alerts).
+                With `since_version` the server answers a real delta when it can:
+                - `since_version` equal to the current `version`: `delta: true`, empty `stops`,
+                  `students`, `handlers`, `removed_student_ids` and `removed_stop_ids` (nothing
+                  changed).
+                - Every version after `since_version` up to the current one was a per-pupil change
+                  (name, transport, stop, consent, card status): `delta: true`; `students` holds the
+                  current line of each changed pupil still on the route (including those now
+                  `trackable: false`), `removed_student_ids` the changed pupils no longer on it;
+                  `stops` and `removed_stop_ids` are empty (stops are unchanged in a delta).
+                  `handlers` is the full list. Merge it into the stored roster.
+                - Otherwise (a route or stop change in between, a version from before change
+                  tracking, or a `since_version` above the current one): the full roster with
+                  `delta: false`; apply it as a replacement.
+                A route of another school answers `404`.
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - deviceToken: []
+            parameters:
+                - name: route_id
+                  in: query
+                  required: true
+                  schema: { type: string, format: uuid }
+                - name: since_version
+                  in: query
+                  required: false
+                  schema: { type: integer, minimum: 0 }
+            responses:
+                '200':
+                    description: Full roster or delta
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Roster'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /device/trips:
+        post:
+            tags: [Device trips]
+            operationId: deviceStartTrip
+            summary: Start a trip
+            description: |
+                Trips can start offline: the trip id **is** the tablet's `client_event_id`. The handler
+                picks their name and enters their 6-digit PIN. One active trip per bus: a second start
+                answers `409 trip_already_active` with the existing trip id (the tablet may have
+                retried). Replaying the same `client_event_id` answers `200` with the same body.
+                After 5 wrong PINs within an hour the handler is locked (`423 handler_locked`); the school
+                alert for it lands in S3. The route may be any active route of the school (a substitute
+                bus can run it) and `direction` must match the route's. An unknown route or handler, or
+                a direction that doesn't match, is a `422` on that field. A tablet not assigned to a bus
+                answers `403`. The manifest is the route's trackable children only (N4).
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/StartTripRequest'
+            responses:
+                '201':
+                    description: Trip started
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/StartTripResponse'
+                '200':
+                    description: Replay of an already accepted start (same `client_event_id`)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/StartTripResponse'
+                '401':
+                    description: |
+                        Device token missing/invalid/revoked (no `code`, or `code: device_revoked`), or wrong
+                        handler PIN (`code: pin_invalid`). Only `device_revoked` means wipe.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '409':
+                    description: 'Another trip is active on this bus (`code: trip_already_active`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TripConflictError'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '423':
+                    description: 'Handler locked after too many wrong PINs (`code: handler_locked`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+
+    /device/trips/{trip_id}/end:
+        post:
+            tags: [Device trips]
+            operationId: deviceEndTrip
+            summary: End a trip with the walkthrough reconciliation
+            description: |
+                Non-empty `unresolved_student_ids` raises a high-priority school alert (lands in S3; the
+                endpoint itself is S1). Idempotent: ending an ended trip answers `200` with the stored
+                `ended_at`. Another bus's or school's trip answers `404`.
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - deviceToken: []
+            parameters:
+                - $ref: '#/components/parameters/TripId'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/EndTripRequest'
+            responses:
+                '200':
+                    description: Trip ended (also returned on replay)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/EndTripResponse'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /device/trips/{trip_id}/events:
+        post:
+            tags: [Device trips]
+            operationId: deviceTripEvent
+            summary: Report a delay, breakdown or emergency
+            description: |
+                Emergency alerts school admins, the transport coordinator and EELAM support (push + SMS +
+                dashboard siren). It is **not** sent to parents automatically. `note` must not contain
+                child names. Idempotent on `client_event_id`.
+            x-status: planned
+            x-sprint: S3
+            security:
+                - deviceToken: []
+            parameters:
+                - $ref: '#/components/parameters/TripId'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/TripEventRequest'
+            responses:
+                '201':
+                    description: Event recorded
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/IngestAck'
+                '200':
+                    description: 'Replay (`status: duplicate`, same `id`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/IngestAck'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /device/taps:
+        post:
+            tags: [Device ingest]
+            operationId: deviceTaps
+            summary: Upload a batch of card taps (offline-safe)
+            description: |
+                Up to 200 taps per batch, oldest first. Each tap is processed on its own: one bad tap
+                never fails the batch, and the response has one result per tap in request order.
+                The server is authoritative for `kind` and `server_result`; the tablet's values are
+                advisory. Replaying a tap returns `status: duplicate` with the original `tap_id` and
+                `server_result`.
+                - `source: manual` (forgotten card) is accepted only if the school enables
+                  `manual_tap_allowed`; otherwise it comes back `rejected`.
+                - A tap arriving > 10 min after `device_time` gives the parent "(delayed)" wording;
+                  > 6 h after, it is recorded only (no parent alert).
+                - `no_consent`, `card_inactive` and `unknown_card` taps never alert parents (N4).
+                A whole-batch `422` happens only when the envelope is malformed (missing `taps`,
+                more than 200 items, a tap without `client_event_id`).
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/TapBatch'
+            responses:
+                '200':
+                    description: Per-tap results
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TapBatchResult'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /device/pings:
+        post:
+            tags: [Device ingest]
+            operationId: devicePings
+            summary: Upload a batch of GPS fixes for a trip
+            description: |
+                Up to 500 fixes per batch. Fixes with `accuracy_m > 100` are dropped; fixes over 25 m are
+                stored but excluded from ETA and detectors. Re-sending is safe: a fix with a
+                `(trip_id, ts)` already stored is ignored.
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PingBatch'
+            responses:
+                '204':
+                    description: Accepted
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /device/heartbeat:
+        post:
+            tags: [Device ingest]
+            operationId: deviceHeartbeat
+            summary: Device health, every 60 s
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/Heartbeat'
+            responses:
+                '204':
+                    description: Recorded
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '426':
+                    $ref: '#/components/responses/UpgradeRequired'
+
+    /device/push-token:
+        post:
+            tags: [Device setup]
+            operationId: devicePushToken
+            summary: Register the tablet's FCM token (bus mode)
+            description: |
+                Tablet pushes are data-only, see `TabletPush`. Stored with `owner_type = device`. One app
+                has one token per install: when the app switches mode it deletes its token and registers
+                a new one. A token registered here is removed from any guardian that held it (planned), so
+                a former parent-mode install never gets parent alerts again.
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PushTokenRequest'
+            responses:
+                '204':
+                    description: Stored (replaces the device's previous token)
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /device/release-request:
+        post:
+            tags: [Device setup]
+            operationId: deviceReleaseRequest
+            summary: Ask to take the tablet out of bus mode
+            description: |
+                A transport coordinator asks to release the tablet (decided 5 Dec 2026). A school admin
+                approves or rejects it on the dashboard Devices page. Handlers cannot leave bus mode.
+                One open request per device: a second call while one is pending answers the pending one.
+                The other way out of bus mode is a dashboard revoke (`401 device_revoked` or the FCM `wipe`).
+            x-status: planned
+            x-sprint: S3
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ReleaseRequestBody'
+            responses:
+                '201':
+                    description: Request recorded, waiting for a school admin
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ReleaseRequest'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '423':
+                    description: 'Too many wrong coordinator PINs (`code: handler_locked`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+
+    /device/release-request/{request_id}:
+        get:
+            tags: [Device setup]
+            operationId: deviceShowReleaseRequest
+            summary: Poll a release request
+            description: |
+                On `approved` the app syncs its queue and refuses while un-synced events remain (the
+                dashboard may force the release; logged), then wipes bus data, releases Lock Task and
+                returns to the first-launch chooser. The device token stops working once the app
+                confirms the wipe, or after 24 hours.
+            x-status: planned
+            x-sprint: S3
+            security:
+                - deviceToken: []
+            parameters:
+                - name: request_id
+                  in: path
+                  required: true
+                  schema: { type: string, format: uuid }
+            responses:
+                '200':
+                    description: Current state
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ReleaseRequest'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /device/card-reads:
+        post:
+            tags: [Device setup]
+            operationId: deviceCardRead
+            summary: Send a card the coordinator just tapped to the office's open card issue session
+            description: |
+                Card issue mode (decided 5 Dec 2026). The school office opens an issue session on the
+                dashboard Cards page; the tablet's field tools (coordinator PIN) read a card and post its
+                UID here. The read is pushed to that browser over WebSocket (`card_issue:<session_id>`,
+                message `card.read`), where the office links the card to a pupil. Accepted only while the
+                session is open (10 minutes) and only from a tablet of the same school. The UID is never
+                logged; nothing about a pupil is returned.
+            x-status: planned
+            x-sprint: S2
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CardReadRequest'
+            responses:
+                '202':
+                    description: Sent to the office browser
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '404':
+                    description: No open issue session with that id at this school (closed, expired or another school's)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /device/gps-tests:
+        post:
+            tags: [Device field tests]
+            operationId: deviceGpsTest
+            summary: Upload a static GPS accuracy run
+            description: |
+                The server recomputes the score from the raw samples (pass = p95 ≤ 5 m), so the result
+                doesn't depend on the app's arithmetic. Idempotent on `client_event_id`: a replay
+                answers `200` with `status: duplicate` and the recomputed `result` (no `id`).
+                Handler: `handlers/gpstests`. Tests: `tests/feature/field_tests_test.go`.
+            x-status: implemented
+            x-sprint: P0
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/GpsTestRequest'
+            responses:
+                '201':
+                    description: Accepted and scored
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GpsTestAccepted'
+                '200':
+                    description: Duplicate `client_event_id`; nothing stored
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GpsTestDuplicate'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /device/route-recordings:
+        post:
+            tags: [Device field tests]
+            operationId: deviceRouteRecording
+            summary: Upload a recorded route shape with marked stops (draft)
+            description: |
+                Arrives as a draft that a school admin later publishes. Idempotent on
+                `client_event_id` (replay → `200 { status: duplicate }`).
+                Handler: `handlers/routerecordings`.
+            x-status: implemented
+            x-sprint: P0
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RouteRecordingRequest'
+            responses:
+                '201':
+                    description: Stored
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UploadAccepted'
+                '200':
+                    description: Duplicate `client_event_id`; nothing stored
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UploadDuplicate'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /device/field-logs:
+        post:
+            tags: [Device field tests]
+            operationId: deviceFieldLog
+            summary: Upload NFC read timings or connectivity samples
+            description: |
+                `kind: nfc_read` requires `nfc_reads`; `kind: connectivity` requires `connectivity`.
+                Idempotent on `client_event_id` (replay → `200 { status: duplicate }`).
+                Handler: `handlers/fieldlogs`.
+            x-status: implemented
+            x-sprint: P0
+            security:
+                - deviceToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/FieldLogRequest'
+            responses:
+                '201':
+                    description: Stored
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UploadAccepted'
+                '200':
+                    description: Duplicate `client_event_id`; nothing stored
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UploadDuplicate'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    # ---------------------------------------------------------------- parent
+    /parent/otp/request:
+        post:
+            tags: [Parent auth]
+            operationId: parentOtpRequest
+            summary: Ask for a one-time code by SMS
+            description: |
+                Always answers `202`, whether or not the number is known: an SMS is sent only if the
+                number is on at least one guardian link the school has not revoked (`pending` or
+                `active`: a parent verifies before recording consent, which activates the link), so
+                the answer never reveals whether a number is known.
+                The phone may be typed in Kenyan local form (`0712 345 678`); the server normalises it to E.164.
+                Limits: 3 requests per phone per 15 minutes, 10 per day, 30 per client IP per hour →
+                `429` with `Retry-After`. A code is valid for 5 minutes; a new request replaces the
+                previous code.
+            x-status: implemented
+            x-sprint: S1
+            security: []
+            parameters:
+                - $ref: '#/components/parameters/AppVersion'
+                - $ref: '#/components/parameters/AppPlatform'
+                - $ref: '#/components/parameters/AcceptLanguage'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/OtpRequest'
+            responses:
+                '202':
+                    description: Accepted (an SMS may or may not have been sent)
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/OtpRequested'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '426':
+                    $ref: '#/components/responses/UpgradeRequired'
+                '429':
+                    $ref: '#/components/responses/TooManyRequests'
+
+    /parent/otp/verify:
+        post:
+            tags: [Parent auth]
+            operationId: parentOtpVerify
+            summary: Verify the code and receive tokens
+            description: |
+                Marks the guardian's phone as verified for the current term (N5). 5 attempts per code:
+                the fifth wrong code spends it and returns `429`, as does every later try, until a new
+                code is requested. A wrong, unknown or already used code is `422` with
+                `code: otp_invalid`; an expired one `422` with `code: otp_expired`. Wrong codes are also
+                limited to 30 per client IP per hour (`429`).
+            x-status: implemented
+            x-sprint: S1
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/OtpVerifyRequest'
+            responses:
+                '200':
+                    description: Signed in
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ParentTokens'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/TooManyRequests'
+
+    /parent/token/refresh:
+        post:
+            tags: [Parent auth]
+            operationId: parentTokenRefresh
+            summary: Rotate the refresh token and get a new access token
+            description: |
+                Refresh tokens rotate on every use (30 days sliding). Reusing an already rotated refresh
+                token revokes the whole token family. At the start of a new school term the refresh is
+                refused with `403 term_reverification_required`; the app runs the OTP flow again (N5).
+            x-status: implemented
+            x-sprint: S1
+            security: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RefreshRequest'
+            responses:
+                '200':
+                    description: New token pair
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ParentTokens'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '403':
+                    $ref: '#/components/responses/Forbidden'
+
+    /parent/logout:
+        post:
+            tags: [Parent auth]
+            operationId: parentLogout
+            summary: Revoke the current access and refresh token
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - parentToken: []
+            responses:
+                '204':
+                    description: Revoked
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+
+    /parent/logout-all:
+        post:
+            tags: [Parent auth]
+            operationId: parentLogoutAll
+            summary: Revoke every token of this guardian (all phones)
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - parentToken: []
+            responses:
+                '204':
+                    description: Revoked
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+
+    /parent/me:
+        get:
+            tags: [Parent settings]
+            operationId: parentMe
+            summary: The signed-in guardian's profile
+            x-status: implemented
+            x-sprint: S1
+            security:
+                - parentToken: []
+            responses:
+                '200':
+                    description: Profile
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Guardian'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+        patch:
+            tags: [Parent settings]
+            operationId: parentUpdateMe
+            summary: Change the app language and the optional alert toggles
+            description: |
+                Notes 04 §4 (revised 5 Dec 2026). A missing field keeps its value. Board and drop-off
+                alerts cannot be turned off while consent is active. Supersedes
+                `PUT /parent/notification-prefs`, which stays as an alias for the toggles.
+            x-status: planned
+            x-sprint: S3
+            security:
+                - parentToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            additionalProperties: false
+                            properties:
+                                language: { type: string, enum: [en, sw] }
+                                notification_prefs: { $ref: '#/components/schemas/NotificationPrefs' }
+            responses:
+                '200':
+                    description: Saved profile
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Guardian'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /parent/alerts:
+        get:
+            tags: [Parent children]
+            operationId: parentAlerts
+            summary: In-app alert list for the guardian's children, newest first
+            description: |
+                Board, drop-off, delay, trip started and card events for children on this guardian's
+                active links (N6), from the alerts the server sent them. First name and time only; no
+                coordinates, bus registration or staff names (N10). Wording follows N9.
+            x-status: planned
+            x-sprint: S3
+            security:
+                - parentToken: []
+            parameters:
+                - name: days
+                  in: query
+                  schema: { type: integer, minimum: 1, maximum: 30, default: 7 }
+                - $ref: '#/components/parameters/Cursor'
+                - $ref: '#/components/parameters/Limit'
+            responses:
+                '200':
+                    description: Alerts
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AlertList'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /parent/children:
+        get:
+            tags: [Parent children]
+            operationId: parentChildren
+            summary: The guardian's children across all their schools
+            description: |
+                Only children linked to this guardian (N6). No other guardian's data, no driver or
+                handler phone (N10), no photos (N1), no coordinates.
+                Children on a link still waiting for this guardian's consent are listed too, with
+                `consent_status` `pending` (or `withdrawn`), `today` `no_trip` and `trip_active` false,
+                so the app can ask for consent; they have no history until consent is given.
+                `consent_status` is this guardian's own consent. `school` is only the child's own school.
+                Showing a child's state today writes `access_logs` (`view_status`, N7).
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - parentToken: []
+            responses:
+                '200':
+                    description: Children
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ChildList'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+
+    /parent/children/{student_id}/live:
+        get:
+            tags: [Parent children]
+            operationId: parentChildLive
+            summary: Live bus position and ETA while the child's trip is active
+            description: |
+                The only parent response that carries coordinates, and only while the child's trip is
+                active. Otherwise returns the last known state without any location. Every call writes
+                `access_logs` (N7). A child not linked to this guardian answers `404` (N6).
+                For streaming updates use the WebSocket channel `child:<student_id>` (see
+                `contracts/ws/`).
+            x-status: planned
+            x-sprint: S3
+            security:
+                - parentToken: []
+            parameters:
+                - $ref: '#/components/parameters/StudentId'
+            responses:
+                '200':
+                    description: Live view
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ChildLive'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /parent/children/{student_id}/history:
+        get:
+            tags: [Parent children]
+            operationId: parentChildHistory
+            summary: Tap timeline (no coordinates)
+            description: |
+                Newest first. `days` is capped by the school's setting (7–30); a larger value is clamped,
+                not rejected, and `days` in the response says what was applied. Writes `access_logs`
+                (N7). A trip where the child has no tap shows `no_tap_recorded` (N9).
+                The school setting is `tenant_settings.parent_history_days` (default 7). A child on a
+                link without this guardian's active consent answers `404`, like another family's
+                child. A malformed `cursor` answers `422`; out-of-range `days`/`limit` are clamped.
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - parentToken: []
+            parameters:
+                - $ref: '#/components/parameters/StudentId'
+                - name: days
+                  in: query
+                  schema: { type: integer, minimum: 1, maximum: 30, default: 7 }
+                - $ref: '#/components/parameters/Cursor'
+                - $ref: '#/components/parameters/Limit'
+            responses:
+                '200':
+                    description: Timeline page
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ChildHistory'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /parent/privacy-notice:
+        get:
+            tags: [Parent settings]
+            operationId: parentPrivacyNotice
+            summary: The current privacy notice
+            description: |
+                The most recently published version, in `lang` or in English while it has no
+                translation (`lang` in the response says which). Notices are global today, so
+                `student_id` only checks that the child is on one of this guardian's links (`404`
+                otherwise). `404` when no notice is published.
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - parentToken: []
+            parameters:
+                - name: lang
+                  in: query
+                  schema: { type: string, enum: [en, sw], default: en }
+                - name: student_id
+                  in: query
+                  description: The notice of this child's school (schools may publish their own version).
+                  schema: { type: string, format: uuid }
+            responses:
+                '200':
+                    description: Notice
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PrivacyNotice'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /parent/children/{student_id}/consent:
+        post:
+            tags: [Parent children]
+            operationId: parentConsent
+            summary: Give or withdraw consent for a child
+            description: |
+                `accept: true` with the `notice_version` the parent read gives consent; `accept: false`
+                withdraws it. Without active consent the child is not on trip manifests and no alerts
+                are sent (N4).
+                Acts on this guardian's own link to the child (pending or active; another child is
+                `404`). Consent is accepted only for the most recently published notice: an older
+                published version answers `409 notice_outdated`, an unknown one `422` on
+                `notice_version`. Giving consent again, or withdrawing when there is none, changes
+                nothing and answers the current state (so `Idempotency-Key` is not needed yet).
+                Consent makes the link `active`, bumps the rosters of the child's routes and asks
+                their tablets to resync; withdrawal turns the link back to `pending`.
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - parentToken: []
+            parameters:
+                - $ref: '#/components/parameters/StudentId'
+                - $ref: '#/components/parameters/IdempotencyKey'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ConsentRequest'
+            responses:
+                '200':
+                    description: Consent state after the change
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConsentState'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '409':
+                    description: 'The notice changed since the parent read it (`code: notice_outdated`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /parent/children/{student_id}/cards/report-lost:
+        post:
+            tags: [Parent children]
+            operationId: parentReportCardLost
+            summary: Report the child's card lost
+            description: Deactivates the card at once on every tablet and notifies the school.
+            x-status: planned
+            x-sprint: S3
+            security:
+                - parentToken: []
+            parameters:
+                - $ref: '#/components/parameters/StudentId'
+                - $ref: '#/components/parameters/IdempotencyKey'
+            responses:
+                '202':
+                    description: Card deactivated (also returned when it was already reported)
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                additionalProperties: false
+                                required: [card_status]
+                                properties:
+                                    card_status:
+                                        $ref: '#/components/schemas/CardStatus'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /parent/notification-prefs:
+        get:
+            tags: [Parent settings]
+            operationId: parentShowNotificationPrefs
+            summary: The parent's non-essential push categories
+            description: The same values as `notification_prefs` in `GET /parent/me`.
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - parentToken: []
+            responses:
+                '200':
+                    description: Current preferences
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/NotificationPrefs'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+        put:
+            tags: [Parent settings]
+            operationId: parentNotificationPrefs
+            summary: Turn non-essential push categories on or off
+            description: |
+                Essential alerts (boarded / alighted / emergency-related school messages) cannot be turned off.
+                A missing field keeps its current value; the response is the saved state of both.
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - parentToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/NotificationPrefs'
+            responses:
+                '200':
+                    description: Saved preferences
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/NotificationPrefs'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /parent/push-token:
+        post:
+            tags: [Parent settings]
+            operationId: parentPushToken
+            summary: Register the phone's FCM token (parent mode)
+            description: |
+                Stored with `owner_type = guardian`. A token another guardian held is moved to this one.
+                A token a tablet held (the install was in bus mode) is removed from the tablet (planned),
+                so bus commands never reach a parent-mode install.
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - parentToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PushTokenRequest'
+            responses:
+                '204':
+                    description: Stored
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /parent/push-receipts:
+        post:
+            tags: [Parent settings]
+            operationId: parentPushReceipt
+            summary: Confirm a push was received
+            description: Lets the server skip the SMS fallback for schools in `fallback` SMS mode. Send it as soon as the push arrives.
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - parentToken: []
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            additionalProperties: false
+                            required: [event_id]
+                            properties:
+                                event_id:
+                                    type: string
+                                    format: uuid
+                                    description: '`event_id` from the push data.'
+            responses:
+                '204':
+                    description: Recorded (idempotent)
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+    /parent/phone-change:
+        post:
+            tags: [Parent settings]
+            operationId: parentPhoneChange
+            summary: Start a phone number change
+            description: |
+                Sends an OTP to the new number; once the parent proves the new number the change waits
+                for school approval (N5). The old number keeps working until a school approves.
+            x-status: planned
+            x-sprint: S4
+            security:
+                - parentToken: []
+            parameters:
+                - $ref: '#/components/parameters/IdempotencyKey'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            additionalProperties: false
+                            required: [new_phone]
+                            properties:
+                                new_phone:
+                                    $ref: '#/components/schemas/PhoneE164'
+            responses:
+                '202':
+                    description: Change started
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                additionalProperties: false
+                                required: [request_id, status]
+                                properties:
+                                    request_id: { type: string, format: uuid }
+                                    status:
+                                        type: string
+                                        enum: [otp_sent, pending_school_approval, approved, rejected]
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/TooManyRequests'
+
+    /parent/data-requests:
+        post:
+            tags: [Parent settings]
+            operationId: parentDataRequest
+            summary: Ask for access to, correction of or deletion of a child's data
+            description: Routed to the child's school. The school responds outside the app.
+            x-status: planned
+            x-sprint: S4
+            security:
+                - parentToken: []
+            parameters:
+                - $ref: '#/components/parameters/IdempotencyKey'
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            additionalProperties: false
+                            required: [student_id, kind]
+                            properties:
+                                student_id: { type: string, format: uuid }
+                                kind: { type: string, enum: [access, correction, deletion] }
+                                note: { type: string, maxLength: 500 }
+            responses:
+                '202':
+                    description: Request recorded
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                additionalProperties: false
+                                required: [request_id, status]
+                                properties:
+                                    request_id: { type: string, format: uuid }
+                                    status: { type: string, enum: [received] }
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+
+components:
+    securitySchemes:
+        deviceToken:
+            type: http
+            scheme: bearer
+            description: |
+                Opaque device token (52 characters) from `POST /device/enrol`. Only its SHA-256 hash is
+                stored. Valid until the school revokes the device; a revoked device gets `401`
+                (`code: device_revoked`) and must wipe its local data.
+        parentToken:
+            type: http
+            scheme: bearer
+            description: |
+                Opaque parent access token (1 hour) from `POST /parent/otp/verify` or
+                `POST /parent/token/refresh`.
+
+    parameters:
+        TripId:
+            name: trip_id
+            in: path
+            required: true
+            description: The trip id (= the `client_event_id` the tablet used to start it).
+            schema: { type: string, format: uuid }
+        StudentId:
+            name: student_id
+            in: path
+            required: true
+            schema: { type: string, format: uuid }
+        Cursor:
+            name: cursor
+            in: query
+            schema: { type: string }
+        Limit:
+            name: limit
+            in: query
+            schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        AppVersion:
+            name: X-App-Version
+            in: header
+            required: false
+            schema: { type: string, examples: ['1.0.0'] }
+        AppPlatform:
+            name: X-App-Platform
+            in: header
+            required: false
+            schema: { type: string, enum: [android, ios] }
+        AppMode:
+            name: X-App-Mode
+            in: header
+            required: false
+            description: The install's current mode. Must match the API family (`bus` for `/device/*`, `parent` for `/parent/*`).
+            schema: { type: string, enum: [parent, bus] }
+        AcceptLanguage:
+            name: Accept-Language
+            in: header
+            required: false
+            schema: { type: string, enum: [en, sw], default: en }
+        IdempotencyKey:
+            name: Idempotency-Key
+            in: header
+            required: false
+            description: A UUID; a retried request with the same key returns the first response.
+            schema: { type: string, format: uuid }
+
+    responses:
+        Unauthorized:
+            description: Missing, invalid, expired or revoked token
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example:
+                        message: Unauthenticated.
+        DeviceUnauthorized:
+            description: |
+                Missing, unknown or revoked device token. A token of a revoked tablet answers
+                `code: device_revoked` (wipe the tablet); a missing or unknown token has no `code`.
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example:
+                        message: Unauthenticated.
+                        code: device_revoked
+        Forbidden:
+            description: |
+                The caller is known but may not do this, e.g. `tenant_suspended`,
+                `term_reverification_required`.
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example:
+                        message: This school's service is suspended.
+                        code: tenant_suspended
+        NotFound:
+            description: Not found, or not yours (another school's or another guardian's record answers 404, never 403).
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example:
+                        message: Not Found
+        ValidationError:
+            description: Validation failed (framework shape)
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ValidationErrorBody'
+                    example:
+                        message: The samples field must have at least 10 items.
+                        errors:
+                            samples: [The samples field must have at least 10 items.]
+        TooManyRequests:
+            description: Rate limit hit. Wait `Retry-After` seconds.
+            headers:
+                Retry-After:
+                    description: Seconds to wait before retrying.
+                    schema: { type: integer }
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example:
+                        message: Too Many Attempts.
+        UpgradeRequired:
+            description: 'The app version is below the minimum (`code: app_update_required`).'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example:
+                        message: Please update the app.
+                        code: app_update_required
+
+    schemas:
+        # ------------------------------------------------------------ shared
+        Uuid:
+            type: string
+            format: uuid
+        Timestamp:
+            type: string
+            format: date-time
+            description: RFC 3339, UTC, with `Z`.
+            examples: ['2027-04-26T03:52:10Z']
+        ClientEventId:
+            type: string
+            format: uuid
+            description: Generated on the device (UUIDv7) once per event and reused on every retry.
+        Latitude:
+            type: number
+            minimum: -90
+            maximum: 90
+        Longitude:
+            type: number
+            minimum: -180
+            maximum: 180
+        Location:
+            type: object
+            required: [lat, lng]
+            properties:
+                lat: { $ref: '#/components/schemas/Latitude' }
+                lng: { $ref: '#/components/schemas/Longitude' }
+        PhoneE164:
+            type: string
+            pattern: '^\+[1-9][0-9]{7,14}$'
+            examples: ['+254712345678']
+        Direction:
+            type: string
+            enum: [am, pm]
+        Error:
+            type: object
+            required: [message]
+            properties:
+                message:
+                    type: string
+                    description: Human-readable, localised; do not branch on it.
+                code:
+                    $ref: '#/components/schemas/ErrorCode'
+        ErrorCode:
+            type: string
+            description: Stable machine string. New codes may be added within v1; treat unknown codes as generic.
+            enum:
+                - app_update_required
+                - device_revoked
+                - tenant_suspended
+                - pin_invalid
+                - handler_locked
+                - trip_already_active
+                - trip_not_active
+                - card_inactive
+                - otp_invalid
+                - otp_expired
+                - term_reverification_required
+                - notice_outdated
+                - enrolment_code_invalid
+        ValidationErrorBody:
+            type: object
+            required: [message, errors]
+            properties:
+                message:
+                    type: string
+                    description: The first error, plus "(and N more errors)".
+                code:
+                    $ref: '#/components/schemas/ErrorCode'
+                errors:
+                    type: object
+                    description: Field path → messages. Nested fields use dots (`samples.3.lat`, `known_point.lat`).
+                    additionalProperties:
+                        type: array
+                        items: { type: string }
+        TripConflictError:
+            allOf:
+                - $ref: '#/components/schemas/Error'
+                - type: object
+                  required: [trip_id]
+                  properties:
+                      trip_id:
+                          type: string
+                          format: uuid
+                          description: The trip already active on this bus.
+        IngestStatus:
+            type: string
+            enum: [accepted, duplicate]
+        IngestAck:
+            type: object
+            required: [status, id]
+            properties:
+                status: { $ref: '#/components/schemas/IngestStatus' }
+                id: { $ref: '#/components/schemas/Uuid' }
+        PushTokenRequest:
+            type: object
+            additionalProperties: false
+            required: [token]
+            properties:
+                token:
+                    type: string
+                    maxLength: 4096
+                    description: FCM registration token.
+        ReleaseRequestBody:
+            type: object
+            additionalProperties: false
+            required: [handler_id, pin, reason]
+            properties:
+                handler_id:
+                    $ref: '#/components/schemas/Uuid'
+                pin:
+                    type: string
+                    pattern: '^[0-9]{4,6}$'
+                    writeOnly: true
+                    description: The coordinator's PIN; checked like a trip-start PIN (5 wrong an hour → 423).
+                reason:
+                    type: string
+                    enum: [moving_to_other_bus, device_replaced, device_faulty, other]
+                note:
+                    type: string
+                    maxLength: 140
+                    description: Free text without children's names.
+        ReleaseRequest:
+            type: object
+            additionalProperties: false
+            required: [request_id, status, created_at]
+            properties:
+                request_id: { $ref: '#/components/schemas/Uuid' }
+                status: { type: string, enum: [pending, approved, rejected] }
+                created_at: { $ref: '#/components/schemas/Timestamp' }
+                decided_at: { oneOf: [{ $ref: '#/components/schemas/Timestamp' }, { type: 'null' }] }
+                force:
+                    type: boolean
+                    description: The admin approved a release while un-synced events remain; wipe without waiting for sync.
+        CardReadRequest:
+            type: object
+            additionalProperties: false
+            required: [issue_session_id, uid]
+            properties:
+                issue_session_id: { $ref: '#/components/schemas/Uuid' }
+                uid:
+                    type: string
+                    pattern: '^[0-9A-Fa-f]{8}([0-9A-Fa-f]{6}|[0-9A-Fa-f]{12})?$'
+                    writeOnly: true
+                    description: Card UID in hex (4, 7 or 10 bytes). Never logged.
+        IntegrityToken:
+            type: string
+            maxLength: 8192
+            writeOnly: true
+            description: |
+                Play Integrity API token (notes 07 §3.3), planned: checked at OTP verify and bus
+                enrolment to slow down abuse from fake apps and emulators. Ignored until the check ships.
+
+        # ------------------------------------------------------------ device
+        EnrolRequest:
+            type: object
+            required: [code]
+            properties:
+                code:
+                    type: string
+                    maxLength: 16
+                    description: >-
+                        One-time 8-character enrolment code from the school dashboard. Case-insensitive; spaces and
+                        dashes are ignored, so "k7q2-m9xd" works. Valid for 15 minutes, once.
+                label:
+                    type: string
+                    maxLength: 60
+                    description: Name shown in the dashboard. Defaults to the name the admin gave the code, then "Bus tablet".
+                model:
+                    type: string
+                    maxLength: 100
+                app_version:
+                    type: string
+                    maxLength: 30
+                integrity_token: { $ref: '#/components/schemas/IntegrityToken' }
+        EnrolResponse:
+            type: object
+            required: [token, device_id, tenant_id]
+            properties:
+                token:
+                    type: string
+                    description: Device bearer token. Shown once; store it securely.
+                device_id: { $ref: '#/components/schemas/Uuid' }
+                tenant_id: { $ref: '#/components/schemas/Uuid' }
+        TabletHandler:
+            type: object
+            description: A tablet operator ("handler"). Name only; no phone, no photo.
+            additionalProperties: false
+            required: [id, name]
+            properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                name: { type: string }
+        RouteSummary:
+            type: object
+            required: [id, name, direction]
+            properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                name: { type: string }
+                direction: { $ref: '#/components/schemas/Direction' }
+        DeviceConfig:
+            type: object
+            required:
+                [
+                    server_time,
+                    ping_interval_s,
+                    heartbeat_interval_s,
+                    uid_hash_key,
+                    min_app_version,
+                    settings,
+                    handlers,
+                    routes,
+                    feature_flags,
+                ]
+            properties:
+                server_time: { $ref: '#/components/schemas/Timestamp' }
+                ping_interval_s: { type: integer, minimum: 1, examples: [5] }
+                ping_upload_interval_s: { type: integer, minimum: 1, examples: [15] }
+                heartbeat_interval_s: { type: integer, minimum: 10, examples: [60] }
+                uid_hash_key:
+                    type: string
+                    description: |
+                        Key for hashing card UIDs on the tablet: `uid_hash = hex(HMAC-SHA256(uid_hash_key,
+                        uppercase hex UID))`. Raw UIDs never leave the tablet. Never log it.
+                min_app_version: { type: string, examples: ['1.0.0'] }
+                settings:
+                    type: object
+                    description: Tablet-relevant school settings (tenant_settings). New keys may appear within v1.
+                    properties:
+                        manual_tap_allowed: { type: boolean }
+                        duplicate_tap_window_s: { type: integer, examples: [120] }
+                        language: { type: string, enum: [en, sw] }
+                handlers:
+                    type: array
+                    items: { $ref: '#/components/schemas/TabletHandler' }
+                routes:
+                    type: array
+                    description: Routes this tablet's bus serves.
+                    items: { $ref: '#/components/schemas/RouteSummary' }
+                feature_flags:
+                    type: object
+                    additionalProperties: { type: boolean }
+        RosterStop:
+            type: object
+            required: [id, name, sequence, location]
+            properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                name: { type: string }
+                sequence: { type: integer, minimum: 0 }
+                location: { $ref: '#/components/schemas/Location' }
+        RosterStudent:
+            type: object
+            description: Name and stop only (no photo, no guardian, no phone).
+            additionalProperties: false
+            required: [id, first_name, last_initial, stop_id, card_uid_hashes, trackable]
+            properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                first_name: { type: string }
+                last_initial: { type: string, maxLength: 1 }
+                stop_id:
+                    oneOf:
+                        - $ref: '#/components/schemas/Uuid'
+                        - type: 'null'
+                card_uid_hashes:
+                    type: array
+                    description: Hashes of the student's active cards.
+                    items: { type: string }
+                trackable:
+                    type: boolean
+                    description: False without active consent (N4); such a student is not on the manifest.
+        Roster:
+            type: object
+            required: [version, delta, route, stops, students, handlers]
+            properties:
+                version: { type: integer, minimum: 0 }
+                delta:
+                    type: boolean
+                    description: True when the response answers `since_version`.
+                route: { $ref: '#/components/schemas/RouteSummary' }
+                stops:
+                    type: array
+                    items: { $ref: '#/components/schemas/RosterStop' }
+                students:
+                    type: array
+                    items: { $ref: '#/components/schemas/RosterStudent' }
+                handlers:
+                    type: array
+                    items: { $ref: '#/components/schemas/TabletHandler' }
+                removed_student_ids:
+                    type: array
+                    description: Only in a delta.
+                    items: { $ref: '#/components/schemas/Uuid' }
+                removed_stop_ids:
+                    type: array
+                    description: Only in a delta.
+                    items: { $ref: '#/components/schemas/Uuid' }
+        StartTripRequest:
+            type: object
+            required: [client_event_id, route_id, direction, handler_id, pin, device_time, roster_version]
+            properties:
+                client_event_id:
+                    $ref: '#/components/schemas/ClientEventId'
+                route_id: { $ref: '#/components/schemas/Uuid' }
+                direction: { $ref: '#/components/schemas/Direction' }
+                handler_id: { $ref: '#/components/schemas/Uuid' }
+                pin:
+                    type: string
+                    pattern: '^[0-9]{6}$'
+                    writeOnly: true
+                device_time: { $ref: '#/components/schemas/Timestamp' }
+                location: { $ref: '#/components/schemas/Location' }
+                accuracy_m: { type: number, minimum: 0 }
+                roster_version: { type: integer, minimum: 0 }
+        StartTripResponse:
+            type: object
+            required: [trip_id, manifest_version, server_time]
+            properties:
+                trip_id:
+                    type: string
+                    format: uuid
+                    description: Equals the request's `client_event_id`.
+                manifest_version: { type: integer }
+                server_time: { $ref: '#/components/schemas/Timestamp' }
+        EndTripRequest:
+            type: object
+            required: [client_event_id, device_time, reconciliation]
+            properties:
+                client_event_id: { $ref: '#/components/schemas/ClientEventId' }
+                device_time: { $ref: '#/components/schemas/Timestamp' }
+                location: { $ref: '#/components/schemas/Location' }
+                reconciliation:
+                    type: object
+                    required: [confirmed_walkthrough, unresolved_student_ids]
+                    properties:
+                        confirmed_walkthrough:
+                            type: boolean
+                            description: The handler walked the bus and confirmed it is empty.
+                        unresolved_student_ids:
+                            type: array
+                            items: { $ref: '#/components/schemas/Uuid' }
+        EndTripResponse:
+            type: object
+            required: [trip_id, status, ended_at]
+            properties:
+                trip_id: { $ref: '#/components/schemas/Uuid' }
+                status: { type: string, enum: [ended] }
+                ended_at: { $ref: '#/components/schemas/Timestamp' }
+        TripEventRequest:
+            type: object
+            required: [client_event_id, kind, device_time]
+            properties:
+                client_event_id: { $ref: '#/components/schemas/ClientEventId' }
+                kind: { type: string, enum: [delay, breakdown, emergency] }
+                reason_code: { type: string, maxLength: 40 }
+                note:
+                    type: string
+                    maxLength: 140
+                    description: Free text without child names.
+                device_time: { $ref: '#/components/schemas/Timestamp' }
+                location: { $ref: '#/components/schemas/Location' }
+        TapSource:
+            type: string
+            enum: [nfc, manual]
+            description: '`manual` = forgotten card, entered by the handler; weaker evidence.'
+        TapKind:
+            type: string
+            enum: [board, alight]
+        Tap:
+            type: object
+            required: [client_event_id, trip_id, source, device_time]
+            properties:
+                client_event_id: { $ref: '#/components/schemas/ClientEventId' }
+                trip_id: { $ref: '#/components/schemas/Uuid' }
+                uid_hash:
+                    type: string
+                    description: Required when `source` is `nfc`. See `DeviceConfig.uid_hash_key`.
+                source: { $ref: '#/components/schemas/TapSource' }
+                student_id:
+                    description: The tablet's local match (required for `manual`). Advisory for `nfc`.
+                    $ref: '#/components/schemas/Uuid'
+                kind:
+                    description: The tablet's suggestion; the server decides.
+                    $ref: '#/components/schemas/TapKind'
+                device_time: { $ref: '#/components/schemas/Timestamp' }
+                gps_time: { $ref: '#/components/schemas/Timestamp' }
+                location: { $ref: '#/components/schemas/Location' }
+                accuracy_m: { type: number, minimum: 0 }
+                local_result:
+                    type: string
+                    description: What the tablet showed the handler.
+                    enum: [ok, unknown_card, card_inactive, wrong_route, no_consent, duplicate_tap]
+            allOf:
+                - if:
+                      properties: { source: { const: nfc } }
+                  then:
+                      required: [uid_hash]
+                - if:
+                      properties: { source: { const: manual } }
+                  then:
+                      required: [student_id]
+        TapBatch:
+            type: object
+            required: [taps]
+            properties:
+                taps:
+                    type: array
+                    minItems: 1
+                    maxItems: 200
+                    items: { $ref: '#/components/schemas/Tap' }
+        TapResult:
+            type: object
+            required: [client_event_id, status]
+            properties:
+                client_event_id: { $ref: '#/components/schemas/ClientEventId' }
+                status:
+                    type: string
+                    enum: [accepted, duplicate, rejected]
+                    description: '`duplicate` = already stored earlier; `tap_id` and `server_result` are the original ones. `rejected` = not stored (see `reason`); do not retry.'
+                server_result:
+                    type: string
+                    enum: [ok, card_inactive, unknown_card, wrong_route, no_consent, duplicate_tap]
+                kind: { $ref: '#/components/schemas/TapKind' }
+                tap_id: { $ref: '#/components/schemas/Uuid' }
+                reason:
+                    type: string
+                    description: Only for `rejected`.
+                    enum: [trip_not_found, outside_trip_window, manual_tap_not_allowed, invalid]
+        TapBatchResult:
+            type: object
+            required: [results]
+            properties:
+                results:
+                    type: array
+                    items: { $ref: '#/components/schemas/TapResult' }
+        Ping:
+            type: object
+            required: [ts, lat, lng, accuracy_m]
+            properties:
+                ts: { $ref: '#/components/schemas/Timestamp' }
+                lat: { $ref: '#/components/schemas/Latitude' }
+                lng: { $ref: '#/components/schemas/Longitude' }
+                accuracy_m: { type: number, minimum: 0 }
+                speed_mps: { type: number, minimum: 0 }
+                heading: { type: number, minimum: 0, exclusiveMaximum: 360 }
+                provider: { type: string, enum: [fused, gps] }
+        PingBatch:
+            type: object
+            required: [trip_id, pings]
+            properties:
+                trip_id: { $ref: '#/components/schemas/Uuid' }
+                pings:
+                    type: array
+                    minItems: 1
+                    maxItems: 500
+                    items: { $ref: '#/components/schemas/Ping' }
+        Heartbeat:
+            type: object
+            required: [battery_pct, charging, network, queue_depth, app_version, gps_enabled, nfc_enabled]
+            properties:
+                battery_pct: { type: integer, minimum: 0, maximum: 100 }
+                charging: { type: boolean }
+                network: { type: string, enum: [none, 2g, 3g, 4g, 5g, wifi] }
+                queue_depth:
+                    type: integer
+                    minimum: 0
+                    description: Events waiting to upload.
+                app_version: { type: string }
+                last_fix_age_s:
+                    oneOf:
+                        - { type: integer, minimum: 0 }
+                        - { type: 'null' }
+                gps_enabled: { type: boolean }
+                nfc_enabled: { type: boolean }
+        TabletPush:
+            description: |
+                FCM data-only message to the tablet (reference; not an HTTP body). FCM data values are
+                strings. `resync_roster` carries `route_id` and `roster_version`: fetch
+                `GET /device/roster?route_id=&since_version=`.
+            type: object
+            required: [type]
+            properties:
+                type: { type: string, enum: [resync_roster, wipe, update_config] }
+                route_id: { type: string, format: uuid }
+                roster_version: { type: string, description: 'Integer as a string.' }
+
+        # ---- field tests (implemented; mirror handlers/gpstests, routerecordings, fieldlogs)
+        LatLng:
+            type: object
+            properties:
+                lat: { $ref: '#/components/schemas/Latitude' }
+                lng: { $ref: '#/components/schemas/Longitude' }
+        GpsSample:
+            type: object
+            properties:
+                lat: { $ref: '#/components/schemas/Latitude' }
+                lng: { $ref: '#/components/schemas/Longitude' }
+                accuracy_m: { type: number, minimum: 0, maximum: 1000 }
+        GpsTestRequest:
+            type: object
+            required: [client_event_id, run_at, location_label, tester_name, samples]
+            properties:
+                client_event_id: { $ref: '#/components/schemas/ClientEventId' }
+                run_at: { $ref: '#/components/schemas/Timestamp' }
+                location_label: { type: string, minLength: 1, maxLength: 100 }
+                tester_name: { type: string, minLength: 1, maxLength: 100 }
+                known_point:
+                    description: The surveyed point the tester stood on, if any. Enables CEP figures.
+                    oneOf:
+                        - $ref: '#/components/schemas/LatLng'
+                        - type: 'null'
+                samples:
+                    type: array
+                    minItems: 10
+                    maxItems: 600
+                    items: { $ref: '#/components/schemas/GpsSample' }
+        GpsTestResult:
+            type: object
+            required: [samples, p50_m, p95_m, max_m, cep50_m, cep95_m, pass]
+            properties:
+                samples: { type: integer }
+                p50_m: { type: number }
+                p95_m: { type: number }
+                max_m: { type: number }
+                cep50_m:
+                    description: Null without `known_point`.
+                    oneOf: [{ type: number }, { type: 'null' }]
+                cep95_m:
+                    oneOf: [{ type: number }, { type: 'null' }]
+                pass:
+                    type: boolean
+                    description: p95 within the 5 m target.
+        GpsTestAccepted:
+            type: object
+            required: [status, id, result]
+            properties:
+                status: { const: accepted }
+                id: { $ref: '#/components/schemas/Uuid' }
+                result: { $ref: '#/components/schemas/GpsTestResult' }
+        GpsTestDuplicate:
+            type: object
+            required: [status, result]
+            properties:
+                status: { const: duplicate }
+                result: { $ref: '#/components/schemas/GpsTestResult' }
+        RouteRecordingStop:
+            type: object
+            properties:
+                name: { type: string, maxLength: 100 }
+                lat: { $ref: '#/components/schemas/Latitude' }
+                lng: { $ref: '#/components/schemas/Longitude' }
+        RouteRecordingRequest:
+            type: object
+            required: [client_event_id, route_name, direction, recorded_at, points]
+            properties:
+                client_event_id: { $ref: '#/components/schemas/ClientEventId' }
+                route_name: { type: string, minLength: 1, maxLength: 100 }
+                direction: { $ref: '#/components/schemas/Direction' }
+                recorded_at: { $ref: '#/components/schemas/Timestamp' }
+                points:
+                    type: array
+                    minItems: 2
+                    maxItems: 20000
+                    items: { $ref: '#/components/schemas/LatLng' }
+                stops:
+                    type: array
+                    maxItems: 200
+                    items: { $ref: '#/components/schemas/RouteRecordingStop' }
+        NfcRead:
+            type: object
+            required: [at, card_type]
+            properties:
+                at: { $ref: '#/components/schemas/Timestamp' }
+                card_type: { type: string, minLength: 1, maxLength: 40, examples: [NTAG215] }
+                read_ms: { type: integer, minimum: 0, maximum: 60000 }
+                success: { type: boolean, default: false }
+        ConnectivitySample:
+            type: object
+            required: [at, network]
+            properties:
+                at: { $ref: '#/components/schemas/Timestamp' }
+                lat: { $ref: '#/components/schemas/Latitude' }
+                lng: { $ref: '#/components/schemas/Longitude' }
+                network: { type: string, enum: [none, 2g, 3g, 4g, 5g, wifi] }
+                signal_dbm:
+                    oneOf:
+                        - { type: integer, minimum: -150, maximum: 0 }
+                        - { type: 'null' }
+        FieldLogRequest:
+            type: object
+            required: [client_event_id, kind, recorded_at]
+            properties:
+                client_event_id: { $ref: '#/components/schemas/ClientEventId' }
+                kind: { type: string, enum: [nfc_read, connectivity] }
+                recorded_at: { $ref: '#/components/schemas/Timestamp' }
+                nfc_reads:
+                    type: array
+                    maxItems: 5000
+                    items: { $ref: '#/components/schemas/NfcRead' }
+                connectivity:
+                    type: array
+                    maxItems: 5000
+                    items: { $ref: '#/components/schemas/ConnectivitySample' }
+            allOf:
+                - if:
+                      properties: { kind: { const: nfc_read } }
+                  then:
+                      required: [nfc_reads]
+                      properties: { nfc_reads: { minItems: 1 } }
+                - if:
+                      properties: { kind: { const: connectivity } }
+                  then:
+                      required: [connectivity]
+                      properties: { connectivity: { minItems: 1 } }
+        UploadAccepted:
+            type: object
+            required: [status, id]
+            properties:
+                status: { const: accepted }
+                id: { $ref: '#/components/schemas/Uuid' }
+        UploadDuplicate:
+            type: object
+            required: [status]
+            properties:
+                status: { const: duplicate }
+
+        # ------------------------------------------------------------ parent
+        OtpRequest:
+            type: object
+            additionalProperties: false
+            required: [phone]
+            properties:
+                phone: { $ref: '#/components/schemas/PhoneE164' }
+        OtpRequested:
+            type: object
+            additionalProperties: false
+            required: [expires_in_s]
+            properties:
+                expires_in_s:
+                    type: integer
+                    description: How long a code (if sent) stays valid.
+                    examples: [300]
+        OtpVerifyRequest:
+            type: object
+            additionalProperties: false
+            required: [phone, code, device_name]
+            properties:
+                phone: { $ref: '#/components/schemas/PhoneE164' }
+                code: { type: string, pattern: '^[0-9]{6}$', writeOnly: true }
+                device_name: { type: string, maxLength: 100, examples: [Pixel 7] }
+                integrity_token: { $ref: '#/components/schemas/IntegrityToken' }
+        RefreshRequest:
+            type: object
+            additionalProperties: false
+            required: [refresh_token]
+            properties:
+                refresh_token: { type: string, writeOnly: true }
+        ParentTokens:
+            type: object
+            additionalProperties: false
+            required: [access_token, access_token_expires_at, refresh_token, refresh_token_expires_at, guardian]
+            properties:
+                access_token: { type: string }
+                access_token_expires_at: { $ref: '#/components/schemas/Timestamp' }
+                refresh_token: { type: string }
+                refresh_token_expires_at: { $ref: '#/components/schemas/Timestamp' }
+                guardian: { $ref: '#/components/schemas/Guardian' }
+        Guardian:
+            type: object
+            description: The signed-in guardian. No photo (N1). Shows only the guardian's own number, masked.
+            additionalProperties: false
+            required: [id, display_name, phone_masked, language, notification_prefs]
+            properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                display_name: { type: string }
+                phone_masked: { type: string, examples: ['+254 7•• ••• 678'] }
+                language: { type: string, enum: [en, sw] }
+                notification_prefs: { $ref: '#/components/schemas/NotificationPrefs' }
+        NotificationPrefs:
+            type: object
+            description: Non-essential push categories only.
+            additionalProperties: false
+            properties:
+                delay: { type: boolean, description: Bus running late (push only, never SMS). }
+                trip_status: { type: boolean, description: Trip started / ended. }
+        School:
+            type: object
+            description: The child's school. `office_phone` is the school office line; never a driver or handler number (N10).
+            additionalProperties: false
+            required: [id, name]
+            properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                name: { type: string }
+                office_phone:
+                    oneOf:
+                        - $ref: '#/components/schemas/PhoneE164'
+                        - type: 'null'
+        ConsentStatus:
+            type: string
+            enum: [active, pending, withdrawn]
+        CardStatus:
+            type: string
+            enum: [active, lost, inactive, none]
+        ChildTripState:
+            type: string
+            description: |
+                A child's state for one trip. `no_tap_recorded` = the trip ran (or is running past the
+                child's stop) without a tap for this child; display "No tap recorded" (N9).
+                `no_trip` = no trip for this direction today.
+            enum: [no_trip, scheduled, boarded, alighted, no_tap_recorded]
+        Child:
+            type: object
+            additionalProperties: false
+            required: [student_id, first_name, school, consent_status, card_status, today, trip_active]
+            properties:
+                student_id: { $ref: '#/components/schemas/Uuid' }
+                first_name: { type: string }
+                school: { $ref: '#/components/schemas/School' }
+                consent_status: { $ref: '#/components/schemas/ConsentStatus' }
+                card_status: { $ref: '#/components/schemas/CardStatus' }
+                today:
+                    type: object
+                    description: |
+                        The child's latest AM and PM trip on today's Kenyan date (Africa/Nairobi), plus any
+                        trip still running, so a trip that runs past midnight stays live.
+                    additionalProperties: false
+                    required: [am, pm]
+                    properties:
+                        am: { $ref: '#/components/schemas/ChildTripState' }
+                        pm: { $ref: '#/components/schemas/ChildTripState' }
+                trip_active: { type: boolean }
+        ChildList:
+            type: object
+            additionalProperties: false
+            required: [data]
+            properties:
+                data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Child' }
+        BusPosition:
+            type: object
+            description: Present only while the child's trip is active.
+            additionalProperties: false
+            required: [lat, lng, at]
+            properties:
+                lat: { $ref: '#/components/schemas/Latitude' }
+                lng: { $ref: '#/components/schemas/Longitude' }
+                heading:
+                    oneOf: [{ type: number }, { type: 'null' }]
+                accuracy_m:
+                    oneOf: [{ type: number }, { type: 'null' }]
+                at: { $ref: '#/components/schemas/Timestamp' }
+        Eta:
+            type: object
+            additionalProperties: false
+            required: [stop_id, stop_name, eta_at, confidence]
+            properties:
+                stop_id: { $ref: '#/components/schemas/Uuid' }
+                stop_name: { type: string }
+                eta_at: { $ref: '#/components/schemas/Timestamp' }
+                confidence:
+                    type: string
+                    enum: [normal, low]
+                    description: '`low` → show "about" or hide the ETA.'
+        ChildLiveActive:
+            type: object
+            additionalProperties: false
+            required: [trip_active, trip_id, bus, eta, child_state]
+            properties:
+                trip_active: { const: true }
+                trip_id: { $ref: '#/components/schemas/Uuid' }
+                bus:
+                    oneOf:
+                        - $ref: '#/components/schemas/BusPosition'
+                        - type: 'null'
+                    description: Null until the first good fix.
+                eta:
+                    oneOf:
+                        - $ref: '#/components/schemas/Eta'
+                        - type: 'null'
+                child_state: { $ref: '#/components/schemas/ChildTripState' }
+        ChildLiveInactive:
+            type: object
+            description: No active trip. No coordinates.
+            additionalProperties: false
+            required: [trip_active, last]
+            properties:
+                trip_active: { const: false }
+                last:
+                    oneOf:
+                        - type: object
+                          additionalProperties: false
+                          required: [state, at]
+                          properties:
+                              state: { $ref: '#/components/schemas/ChildTripState' }
+                              at: { $ref: '#/components/schemas/Timestamp' }
+                        - type: 'null'
+        ChildLive:
+            oneOf:
+                - $ref: '#/components/schemas/ChildLiveActive'
+                - $ref: '#/components/schemas/ChildLiveInactive'
+            description: Branch on the boolean `trip_active` (no OpenAPI discriminator, since it is not a string).
+        HistoryEntry:
+            type: object
+            description: One trip of the child. No coordinates, no bus registration, no staff names or phones.
+            additionalProperties: false
+            required: [trip_id, date, direction, state, taps]
+            properties:
+                trip_id: { $ref: '#/components/schemas/Uuid' }
+                date: { type: string, format: date }
+                direction: { $ref: '#/components/schemas/Direction' }
+                state: { $ref: '#/components/schemas/ChildTripState' }
+                taps:
+                    type: array
+                    items:
+                        type: object
+                        additionalProperties: false
+                        required: [event_id, kind, at, source, delayed]
+                        properties:
+                            event_id: { $ref: '#/components/schemas/Uuid' }
+                            kind: { $ref: '#/components/schemas/TapKind' }
+                            at: { $ref: '#/components/schemas/Timestamp' }
+                            source: { $ref: '#/components/schemas/TapSource' }
+                            delayed:
+                                type: boolean
+                                description: Reached the server more than 10 minutes after it happened.
+        ChildHistory:
+            type: object
+            additionalProperties: false
+            required: [days, data, next_cursor]
+            properties:
+                days:
+                    type: integer
+                    description: Days actually applied (capped by the school setting).
+                data:
+                    type: array
+                    items: { $ref: '#/components/schemas/HistoryEntry' }
+                next_cursor:
+                    oneOf: [{ type: string }, { type: 'null' }]
+        PrivacyNotice:
+            type: object
+            additionalProperties: false
+            required: [version, lang, title, body_markdown, published_at]
+            properties:
+                version: { type: string }
+                lang: { type: string, enum: [en, sw] }
+                title: { type: string }
+                body_markdown: { type: string }
+                published_at: { $ref: '#/components/schemas/Timestamp' }
+        ConsentRequest:
+            type: object
+            additionalProperties: false
+            required: [accept]
+            properties:
+                accept:
+                    type: boolean
+                    description: true = give consent, false = withdraw.
+                notice_version:
+                    type: string
+                    description: Required when `accept` is true.
+            if:
+                properties: { accept: { const: true } }
+            then:
+                required: [notice_version]
+        ConsentState:
+            type: object
+            additionalProperties: false
+            required: [student_id, consent_status, notice_version, at]
+            properties:
+                student_id: { $ref: '#/components/schemas/Uuid' }
+                consent_status: { $ref: '#/components/schemas/ConsentStatus' }
+                notice_version:
+                    oneOf: [{ type: string }, { type: 'null' }]
+                at: { $ref: '#/components/schemas/Timestamp' }
+        Alert:
+            type: object
+            additionalProperties: false
+            required: [event_id, student_id, first_name, kind, at, delayed]
+            properties:
+                event_id: { $ref: '#/components/schemas/Uuid' }
+                student_id: { $ref: '#/components/schemas/Uuid' }
+                first_name: { type: string }
+                kind: { type: string, enum: [boarded, alighted, delay, trip_started, card_lost, card_replaced] }
+                at: { $ref: '#/components/schemas/Timestamp' }
+                delayed:
+                    type: boolean
+                    description: The alert went out more than 10 minutes after the event.
+        AlertList:
+            type: object
+            additionalProperties: false
+            required: [data, next_cursor]
+            properties:
+                data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Alert' }
+                next_cursor: { oneOf: [{ type: string }, { type: 'null' }] }
+        ParentPush:
+            description: |
+                FCM notification to a parent (reference; not an HTTP body). Title = school short name;
+                body = template with first name only, e.g. "Amani boarded the bus at 06:42". No
+                location, no bus registration, no staff names or phones.
+            type: object
+            additionalProperties: false
+            required: [type, student_id, event_id]
+            properties:
+                type: { type: string, enum: [child.tap] }
+                student_id: { $ref: '#/components/schemas/Uuid' }
+                event_id:
+                    $ref: '#/components/schemas/Uuid'
+                    description: The tap's id. Echo it to `POST /parent/push-receipts`.

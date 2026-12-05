@@ -23,7 +23,7 @@ import javax.inject.Singleton
         RoutePointEntity::class,
         RouteStopMarkEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         // v2: NFC read test tables.
@@ -32,6 +32,8 @@ import javax.inject.Singleton
         AutoMigration(from = 2, to = 3),
         // v4: route accuracy/battery columns, syncError on every uploadable table.
         AutoMigration(from = 3, to = 4),
+        // v5: cell generation and dBm on route points (device API connectivity logs).
+        AutoMigration(from = 4, to = 5),
     ],
 )
 abstract class TabletDatabase : RoomDatabase() {

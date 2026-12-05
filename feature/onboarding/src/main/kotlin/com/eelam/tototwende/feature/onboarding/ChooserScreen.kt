@@ -3,6 +3,7 @@ package com.eelam.tototwende.feature.onboarding
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,6 +28,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,8 +56,8 @@ import com.eelam.tototwende.core.designsystem.R as DsR
 
 const val CHOOSER_ROUTE = "chooser"
 
-fun NavGraphBuilder.chooserScreen(onBusTablet: () -> Unit) {
-    composable(CHOOSER_ROUTE) { ChooserScreen(onBusTablet = onBusTablet) }
+internal fun NavGraphBuilder.chooserScreen(onBusTablet: () -> Unit, onHowItWorks: () -> Unit) {
+    composable(CHOOSER_ROUTE) { ChooserScreen(onBusTablet = onBusTablet, onHowItWorks = onHowItWorks) }
 }
 
 private enum class DeviceUse { PARENT, BUS }
@@ -62,11 +69,18 @@ private enum class DeviceUse { PARENT, BUS }
  * stored, so this shows on every cold start.
  */
 @Composable
-fun ChooserScreen(onBusTablet: () -> Unit) {
+fun ChooserScreen(onBusTablet: () -> Unit, onHowItWorks: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf<DeviceUse?>(null) }
     var showParentNotice by rememberSaveable { mutableStateOf(false) }
 
-    KioskScaffold(topBar = { KioskTopBar(title = stringResource(R.string.chooser_welcome)) }) {
+    KioskScaffold(
+        topBar = {
+            KioskTopBar(
+                title = stringResource(R.string.chooser_welcome),
+                pills = { HowItWorksPill(onHowItWorks, compact = windowWidth() < 600.dp) },
+            )
+        },
+    ) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val wide = maxWidth >= 600.dp
             Column(
@@ -185,6 +199,29 @@ private fun Footer(wide: Boolean, note: String, enabled: Boolean, onContinue: ()
     }
 }
 
+@Composable
+private fun windowWidth(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+
+/** Opens "How TotoTwende works" again. Icon only on phones, so the title keeps its room. */
+@Composable
+private fun HowItWorksPill(onClick: () -> Unit, compact: Boolean) {
+    val label = stringResource(R.string.how_title)
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(KioskTokens.Pill)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .then(if (compact) Modifier.semantics { contentDescription = label } else Modifier)
+            .padding(horizontal = if (compact) 13.dp else 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        KioskIcon(DsR.drawable.ms_touch_app, size = 22.dp)
+        if (!compact) Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
 /** A device-use card (.mode): big icon, Poppins title, one line; yellow when chosen. */
 @Composable
 private fun ModeCard(
@@ -221,11 +258,11 @@ private fun ModeCard(
 @Preview(widthDp = 1000, heightDp = 640)
 @Composable
 private fun ChooserTabletPreview() {
-    TotoTwendeKioskTheme { ChooserScreen(onBusTablet = {}) }
+    TotoTwendeKioskTheme { ChooserScreen(onBusTablet = {}, onHowItWorks = {}) }
 }
 
 @Preview(widthDp = 400, heightDp = 860)
 @Composable
 private fun ChooserPhonePreview() {
-    TotoTwendeKioskTheme { ChooserScreen(onBusTablet = {}) }
+    TotoTwendeKioskTheme { ChooserScreen(onBusTablet = {}, onHowItWorks = {}) }
 }

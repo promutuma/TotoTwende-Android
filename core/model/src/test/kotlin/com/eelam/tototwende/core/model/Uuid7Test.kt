@@ -32,4 +32,17 @@ class Uuid7Test {
         assertEquals(10_000, ids.size)
         assertNotEquals(ids.first(), ids.last())
     }
+
+    @Test
+    fun derivedIdIsStableVersion7WithTheParentsTimestamp() {
+        val parent = Uuid7.generateString(1_798_000_000_123L)
+        val a = Uuid7.derive(parent, "connectivity/0")
+        assertEquals(a, Uuid7.derive(parent, "connectivity/0"))
+        assertNotEquals(a, Uuid7.derive(parent, "connectivity/1"))
+        assertNotEquals(parent, a)
+        val uuid = java.util.UUID.fromString(a)
+        assertEquals(7, uuid.version())
+        assertEquals(2, uuid.variant())
+        assertEquals(1_798_000_000_123L, Uuid7.timestampOf(uuid))
+    }
 }

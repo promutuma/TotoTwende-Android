@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark logo layer 2 of 4: inner NFC tap wave. Generated from docs/logo/tototwende-logo-dark.svg (brand guide v1.0) by
+     splitting it into layers that share one viewport, so stacked they are the dark logo.
+     Never edit by hand or retype the lettering: core/designsystem/tools/split_dark_logo.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="180dp"
+    android:height="39.9dp"
+    android:viewportWidth="739"
+    android:viewportHeight="164">
+    <group android:translateX="-4" android:translateY="-12">
+        <path android:pathData="M166.2 33.7 A20 20 0 0 1 180.3 47.8" android:strokeColor="#5FE09A" android:strokeWidth="9" android:strokeLineCap="round" />
+    </group>
+</vector>

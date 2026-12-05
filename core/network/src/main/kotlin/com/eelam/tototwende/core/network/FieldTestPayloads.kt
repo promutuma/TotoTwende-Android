@@ -6,175 +6,180 @@ import java.time.Instant
 import kotlin.math.round
 
 /*
- * Field-test upload bodies (notes §04.1 conventions: snake_case, ISO-8601 UTC with Z,
- * coordinates as { lat, lng } with 6 decimals, client_event_id for idempotency).
- * The same bodies are written to the export file, so an exported file can be
- * replayed to the server later. Proposed contract: docs/field-test-upload-api.md.
+ * Request and response bodies of the device API, as tototwende-web defines them in
+ * contracts/openapi/api-v1.yaml (schemas GpsTestRequest, RouteRecordingRequest,
+ * FieldLogRequest, EnrolRequest, EnrolResponse, Error, ValidationErrorBody).
+ * snake_case, RFC 3339 UTC timestamps with Z, client_event_id for idempotency.
+ * Optional fields are null and left out of the JSON (FieldTestApi.json).
  */
 
 @Serializable
 data class LatLng(val lat: Double, val lng: Double) {
     companion object {
-        /** WGS84 rounded to 6 decimals (~0.1 m), as the contract requires. */
+        /** WGS84 rounded to 6 decimals (~0.1 m). */
         fun of(lat: Double, lng: Double) = LatLng(round6(lat), round6(lng))
 
         private fun round6(v: Double) = round(v * 1_000_000.0) / 1_000_000.0
     }
 }
 
+/** POST /device/gps-tests. The server scores the run from [samples] itself. */
 @Serializable
-data class DeviceInfo(
+data class GpsTestRequest(
+    @SerialName("client_event_id") val clientEventId: String,
+    @SerialName("run_at") val runAt: String,
+    /** 1 to 100 characters. */
+    @SerialName("location_label") val locationLabel: String,
+    /** 1 to 100 characters. */
+    @SerialName("tester_name") val testerName: String,
+    /** The surveyed point the tester stood on, if any. Enables CEP figures. */
+    @SerialName("known_point") val knownPoint: LatLng? = null,
+    /** 10 to 600 samples. */
+    val samples: List<GpsSample>,
+) {
+    companion object {
+        const val MIN_SAMPLES = 10
+        const val MAX_SAMPLES = 600
+
+        /** maxLength of location_label and tester_name. */
+        const val MAX_TEXT = 100
+    }
+}
+
+@Serializable
+data class GpsSample(
+    val lat: Double,
+    val lng: Double,
+    /** 0 to 1000. */
+    @SerialName("accuracy_m") val accuracyM: Double,
+)
+
+/** POST /device/route-recordings. Arrives on the server as a draft route shape. */
+@Serializable
+data class RouteRecordingRequest(
+    @SerialName("client_event_id") val clientEventId: String,
+    /** 1 to 100 characters. */
+    @SerialName("route_name") val routeName: String,
+    /** "am" or "pm". */
+    val direction: String,
+    @SerialName("recorded_at") val recordedAt: String,
+    /** 2 to 20,000 points in driving order. */
+    val points: List<LatLng>,
+    /** Up to 200. */
+    val stops: List<RouteRecordingStop> = emptyList(),
+) {
+    companion object {
+        const val MAX_POINTS = 20_000
+        const val MAX_STOPS = 200
+
+        /** maxLength of route_name and a stop's name. */
+        const val MAX_TEXT = 100
+
+        /** The Direction enum. */
+        val DIRECTIONS = setOf("am", "pm")
+    }
+}
+
+@Serializable
+data class RouteRecordingStop(
+    /** Up to 100 characters; may be empty (the admin names stops when publishing). */
+    val name: String,
+    val lat: Double,
+    val lng: Double,
+)
+
+/** POST /device/field-logs: NFC read timings or connectivity samples. */
+@Serializable
+data class FieldLogRequest(
+    @SerialName("client_event_id") val clientEventId: String,
+    /** [KIND_NFC_READ] or [KIND_CONNECTIVITY]. */
+    val kind: String,
+    @SerialName("recorded_at") val recordedAt: String,
+    /** Required (1 to 5000) when kind is nfc_read. */
+    @SerialName("nfc_reads") val nfcReads: List<NfcRead>? = null,
+    /** Required (1 to 5000) when kind is connectivity. */
+    val connectivity: List<ConnectivitySample>? = null,
+) {
+    companion object {
+        const val KIND_NFC_READ = "nfc_read"
+        const val KIND_CONNECTIVITY = "connectivity"
+        const val MAX_ENTRIES = 5_000
+    }
+}
+
+@Serializable
+data class NfcRead(
+    val at: String,
+    /** 1 to 40 characters, e.g. "NTAG215". */
+    @SerialName("card_type") val cardType: String,
+    /** 0 to 60,000; left out when the tap was missed. */
+    @SerialName("read_ms") val readMs: Int? = null,
+    val success: Boolean,
+) {
+    companion object {
+        const val MAX_CARD_TYPE = 40
+        const val MAX_READ_MS = 60_000
+    }
+}
+
+@Serializable
+data class ConnectivitySample(
+    val at: String,
+    val lat: Double,
+    val lng: Double,
+    /** none, 2g, 3g, 4g, 5g or wifi. */
+    val network: String,
+    /** -150 to 0; null when unknown. */
+    @SerialName("signal_dbm") val signalDbm: Int? = null,
+) {
+    companion object {
+        const val NONE = "none"
+        const val WIFI = "wifi"
+
+        /** Cellular generations, as the tablet records them ("2g" to "5g"). */
+        val CELLULAR = setOf("2g", "3g", "4g", "5g")
+
+        /** The network enum. */
+        val NETWORKS = setOf(NONE, WIFI) + CELLULAR
+    }
+}
+
+/** POST /device/enrol: swaps a one-time code from the school dashboard for a device token. */
+@Serializable
+data class EnrolRequest(
+    /** The 8-character code; single use, expires after 15 minutes. */
+    val code: String,
+    /** Up to 60 characters, shown in the dashboard's device list. */
+    val label: String,
+    /** Up to 100 characters. */
     val model: String,
-    @SerialName("os_version") val osVersion: String,
+    /** Up to 30 characters. */
     @SerialName("app_version") val appVersion: String,
 )
 
 @Serializable
-data class GpsTestUpload(
-    @SerialName("client_event_id") val clientEventId: String,
-    @SerialName("run_at") val runAt: String,
-    @SerialName("location_label") val locationLabel: String,
-    @SerialName("tester_name") val testerName: String,
-    @SerialName("duration_s") val durationS: Int,
-    @SerialName("threshold_m") val thresholdM: Double,
-    val samples: Int,
-    @SerialName("accuracy_p50_m") val accuracyP50M: Double?,
-    @SerialName("accuracy_p95_m") val accuracyP95M: Double?,
-    @SerialName("accuracy_max_m") val accuracyMaxM: Double?,
-    val reference: LatLng?,
-    @SerialName("cep50_m") val cep50M: Double?,
-    @SerialName("cep95_m") val cep95M: Double?,
-    @SerialName("offset_max_m") val offsetMaxM: Double?,
-    /** "pass" or "fail". */
-    val result: String,
-    @SerialName("fail_reasons") val failReasons: List<String>,
-    val device: DeviceInfo,
-    val fixes: List<GpsFixUpload>,
-)
-
-@Serializable
-data class GpsFixUpload(
-    val ts: String,
-    val lat: Double,
-    val lng: Double,
-    @SerialName("accuracy_m") val accuracyM: Double?,
-    @SerialName("speed_mps") val speedMps: Double?,
-    val provider: String,
-)
-
-@Serializable
-data class RouteRecordingUpload(
-    @SerialName("client_event_id") val clientEventId: String,
-    @SerialName("route_name") val routeName: String,
-    /** "am" or "pm". */
-    val direction: String,
-    @SerialName("recorder_name") val recorderName: String,
-    @SerialName("started_at") val startedAt: String,
-    @SerialName("ended_at") val endedAt: String?,
-    /** "finished" or "interrupted". */
-    val status: String,
-    /** Douglas-Peucker shape (5 m tolerance), in driving order. */
-    val shape: List<LatLng>,
-    @SerialName("length_m") val lengthM: Double?,
-    @SerialName("raw_points") val rawPoints: Int,
-    @SerialName("shape_points") val shapePoints: Int,
-    @SerialName("accuracy_p95_m") val accuracyP95M: Double?,
-    @SerialName("under_5m_share") val under5mShare: Double?,
-    @SerialName("offline_share") val offlineShare: Double?,
-    @SerialName("longest_offline_s") val longestOfflineS: Long?,
-    @SerialName("longest_offline_m") val longestOfflineM: Double?,
-    val battery: BatteryUpload,
-    val stops: List<RouteStopUpload>,
-    /** Every 1 Hz fix with the network at that moment (connectivity map, notes §11.3). */
-    val points: List<RoutePointUpload>,
-    val device: DeviceInfo,
-)
-
-@Serializable
-data class BatteryUpload(
-    @SerialName("start_pct") val startPct: Int?,
-    @SerialName("end_pct") val endPct: Int?,
-    @SerialName("charging_seen") val chargingSeen: Boolean,
-)
-
-@Serializable
-data class RouteStopUpload(
-    val seq: Int,
-    val name: String,
-    @SerialName("marked_at") val markedAt: String,
-    val location: LatLng,
-    @SerialName("accuracy_m") val accuracyM: Double?,
-    @SerialName("point_seq") val pointSeq: Int,
-)
-
-@Serializable
-data class RoutePointUpload(
-    val seq: Int,
-    val ts: String,
-    val lat: Double,
-    val lng: Double,
-    @SerialName("accuracy_m") val accuracyM: Double?,
-    @SerialName("speed_mps") val speedMps: Double?,
-    val heading: Double?,
-    /** "none", "wifi", "cellular", "other"; null if unknown. */
-    val network: String?,
-    @SerialName("signal_level") val signalLevel: Int?,
+data class EnrolResponse(
+    /** Device bearer token. Shown once. */
+    val token: String,
+    @SerialName("device_id") val deviceId: String,
+    @SerialName("tenant_id") val tenantId: String,
 )
 
 /**
- * NFC read test session. Not in the v1 contract yet (notes §11.3 sends NFC results to
- * a spreadsheet); proposed as POST /api/v1/device/nfc-tests. Test cards only, so raw
- * UIDs are sent: they are needed to spot random-UID cards. Real taps send uid_hash.
+ * Error body: `{ message, code }` (Error) or `{ message, errors }` (ValidationErrorBody,
+ * field name to messages). [message] is localised; branch only on [code].
  */
 @Serializable
-data class NfcTestUpload(
-    @SerialName("client_event_id") val clientEventId: String,
-    @SerialName("started_at") val startedAt: String,
-    @SerialName("ended_at") val endedAt: String,
-    @SerialName("card_label") val cardLabel: String,
-    @SerialName("tester_name") val testerName: String,
-    val conditions: String,
-    @SerialName("target_taps") val targetTaps: Int,
-    val attempts: Int,
-    @SerialName("successful_reads") val successfulReads: Int,
-    @SerialName("failed_reads") val failedReads: Int,
-    val missed: Int,
-    @SerialName("success_rate") val successRate: Double?,
-    @SerialName("unique_cards") val uniqueCards: Int,
-    @SerialName("read_p50_ms") val readP50Ms: Double?,
-    @SerialName("read_p95_ms") val readP95Ms: Double?,
-    @SerialName("read_max_ms") val readMaxMs: Double?,
-    @SerialName("rapid_repeats") val rapidRepeats: Int,
-    @SerialName("random_uid_cards") val randomUidCards: Int,
-    val result: String,
-    @SerialName("fail_reasons") val failReasons: List<String>,
-    val device: DeviceInfo,
-    @SerialName("attempt_log") val attemptLog: List<NfcAttemptUpload>,
-)
-
-@Serializable
-data class NfcAttemptUpload(
-    val seq: Int,
-    val at: String,
-    /** "read_ok", "read_failed" or "missed". */
-    val outcome: String,
-    val uid: String?,
-    val techs: List<String>,
-    val sak: Int?,
-    val atqa: String?,
-    @SerialName("read_ms") val readMs: Double?,
-    val error: String?,
-)
-
-/** RFC 9457 problem details (notes §04.1). */
-@Serializable
-data class ProblemDetails(
-    val type: String? = null,
-    val title: String? = null,
-    val status: Int? = null,
-    val detail: String? = null,
+data class ApiError(
+    val message: String? = null,
     val code: String? = null,
-)
+    val errors: Map<String, List<String>>? = null,
+) {
+    /** The most useful single line: the first field error, else the message. */
+    val detail: String?
+        get() = errors?.entries?.firstOrNull()?.let { (field, messages) -> messages.firstOrNull()?.let { "$field: $it" } }
+            ?: message
+}
 
-/** ISO-8601 UTC with Z, e.g. 2027-01-05T06:41:02.123Z. */
+/** RFC 3339 UTC with Z, e.g. 2027-01-05T06:41:02.123Z. */
 fun isoUtc(epochMillis: Long): String = Instant.ofEpochMilli(epochMillis).toString()

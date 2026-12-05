@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="CompilerConfiguration">
-    <bytecodeTargetLevel target="17">
-      <module name="TotoTwende.app" target="25" />
-      <module name="TotoTwende.core.network" target="25" />
-      <module name="TotoTwende.core.nfc" target="25" />
-      <module name="TotoTwende.feature.bus" target="25" />
-      <module name="TotoTwende.feature.onboarding" target="25" />
-    </bytecodeTargetLevel>
+    <bytecodeTargetLevel target="17" />
   </component>
 </project>
