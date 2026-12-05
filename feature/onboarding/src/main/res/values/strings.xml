@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chooser_welcome">Welcome to TotoTwende</string>
+    <string name="chooser_title">How will this device be used?</string>
+    <!-- The same question in the other language (mockup T0). -->
+    <string name="chooser_title_other_language">Kifaa hiki kitatumikaje?</string>
+    <string name="chooser_parent">Parent or guardian</string>
+    <string name="chooser_parent_detail">See when your child gets on and off the bus.</string>
+    <string name="chooser_bus">School bus tablet</string>
+    <string name="chooser_bus_detail">For the bus handler, on a tablet that stays on the bus.</string>
+    <string name="chooser_pick">Choose one, then press Continue.</string>
+    <string name="chooser_bus_next">Bus tablet next: tablet check, then the field tools.</string>
+    <string name="chooser_parent_next">Parent next: sign in with your phone number.</string>
+    <string name="chooser_continue">Continue</string>
+    <string name="chooser_field_test_note">Field-test version: only the bus tablet field tools are available.</string>
+    <string name="chooser_parent_unavailable">Parent mode is not in this field-test version.</string>
+    <string name="chooser_ok">OK</string>
+</resources>

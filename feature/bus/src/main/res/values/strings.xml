@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand name, not translated (notes §14.2). -->
+
+    <string name="nav_back">Back</string>
+    <string name="home_title">Field tools · coordinator</string>
+
+
+    <string name="value_wifi">Wi-Fi</string>
+    <string name="value_mobile">Mobile data</string>
+    <string name="value_searching">Searching…</string>
+    <string name="value_missing">n/a</string>
+    <string name="gps_value_m">%1$.1f m</string>
+
+
+    <string name="allow_location">Allow location</string>
+    <string name="location_permission_rationale">Location access is needed to measure GPS accuracy.</string>
+    <string name="open_gps_test">GPS accuracy test</string>
+    <string name="open_results">Saved test results</string>
+    <plurals name="pending_count">
+        <item quantity="one">%d result not uploaded yet</item>
+        <item quantity="other">%d results not uploaded yet</item>
+    </plurals>
+
+    <string name="gps_test_title">GPS accuracy test</string>
+    <plurals name="gps_test_intro">
+        <item quantity="one">Stand still at a marked spot with a clear view of the sky. The test takes %d second. Keep the tablet in the same place until it finishes.</item>
+        <item quantity="other">Stand still at a marked spot with a clear view of the sky. The test takes %d seconds. Keep the tablet in the same place until it finishes.</item>
+    </plurals>
+    <string name="label_location">Which spot?</string>
+    <string name="preset_school_gate">School gate</string>
+    <string name="preset_open_stop">Open stop</string>
+    <string name="preset_built_up_stop">Built-up stop</string>
+    <string name="label_tester">Your name</string>
+    <string name="label_reference_title">Surveyed reference point (optional)</string>
+    <string name="label_reference_help">If this spot has known coordinates, enter them to measure the real error, not just what the tablet reports.</string>
+    <string name="label_ref_lat">Latitude</string>
+    <string name="label_ref_lng">Longitude</string>
+    <string name="error_required">Required</string>
+    <string name="error_lat">Enter a latitude between -90 and 90</string>
+    <string name="error_lng">Enter a longitude between -180 and 180</string>
+    <string name="error_ref_both">Enter both latitude and longitude, or neither</string>
+    <string name="error_permission">Location permission was not granted.</string>
+    <string name="error_location_off">Location is turned off. Turn it on in Settings and try again.</string>
+    <string name="error_location_failed">Could not get GPS fixes. Try again.</string>
+    <string name="start_test">Start the 2-minute test</string>
+    <string name="cancel_test">Stop test</string>
+
+    <string name="running_title">Stand still on the mark</string>
+
+    <string name="metric_samples">Fixes used</string>
+    <string name="metric_p95">Accuracy (p95)</string>
+
+    <string name="verdict_pass">PASSED</string>
+    <string name="verdict_fail">NOT PASSED</string>
+    <string name="reason_too_few">Too few GPS fixes. Move to open sky and try again.</string>
+    <string name="reason_p95">The tablet\'s reported accuracy was not under the target for 95 in every 100 fixes.</string>
+    <string name="reason_cep95">Fixes were too far from the reference point for 95 in every 100 fixes.</string>
+    <string name="saved_note">Saved on this tablet. It uploads by itself when there is a network.</string>
+    <string name="save_failed">Could not save this result. Write the numbers down.</string>
+    <string name="honest_note">The result is saved exactly as measured. Run the test at the school gate, an open stop and a built-up stop.</string>
+
+    <string name="results_title">Saved test results</string>
+    <string name="results_empty">No tests yet.</string>
+    <string name="results_not_uploaded">Not uploaded</string>
+    <string name="results_uploaded">Uploaded</string>
+
+    <!-- NFC read test (notes §07.2.4, §11.3) -->
+    <string name="open_nfc_test">NFC read test</string>
+    <string name="nfc_test_title">NFC read test</string>
+    <plurals name="nfc_test_intro">
+        <item quantity="one">Tap the test card on the tablet the way a child would: quick taps, tilted, from different sides. Whenever the tablet does not react, press Missed tap. The target is %d tap per card type.</item>
+        <item quantity="other">Tap the test card on the tablet the way a child would: quick taps, tilted, from different sides. Whenever the tablet does not react, press Missed tap. The target is %d taps per card type.</item>
+    </plurals>
+    <string name="nfc_off">NFC is turned off. Turn it on to run the test.</string>
+    <string name="nfc_not_present">This tablet has no NFC reader.</string>
+    <string name="open_nfc_settings">Open NFC settings</string>
+    <string name="label_card_type">Card type</string>
+    <string name="label_conditions">Conditions (optional)</string>
+    <string name="conditions_placeholder">e.g. quick taps, tilted, through a lanyard pouch</string>
+    <string name="start_session">Start session</string>
+    <string name="taps_progress">%1$d / %2$d</string>
+    <string name="tap_card_now">Tap card here</string>
+    <string name="tap_ok">Read in %1$.0f ms</string>
+    <string name="tap_failed">Read failed (%1$s). Tap again.</string>
+    <string name="tap_random_uid">This card changes its ID on every tap. It cannot be used.</string>
+    <string name="tap_missed_recorded">Missed tap recorded</string>
+    <string name="missed_tap">Missed tap (card did not read)</string>
+    <string name="undo_missed">Undo last missed tap</string>
+    <string name="recent_attempts">Latest taps</string>
+    <string name="attempt_missed">missed</string>
+    <string name="finish_session">Finish and save</string>
+    <string name="discard_session">Discard session</string>
+    <string name="new_session">Test another card</string>
+    <string name="metric_attempts">Taps</string>
+    <string name="metric_first_tap_success">Read first time</string>
+    <string name="metric_read_failed">Read errors</string>
+    <string name="metric_missed">Missed taps</string>
+    <string name="metric_read_p50">Typical read time (p50)</string>
+    <string name="metric_read_p95">Read time (p95)</string>
+    <string name="metric_read_max">Slowest read</string>
+    <string name="metric_unique_cards">Different cards</string>
+    <string name="metric_rapid_repeats">Repeat reads within 3 s</string>
+    <string name="nfc_target">Target · taps: %1$d · read first time: at least %2$.0f%% · read time: under %3$.0f ms</string>
+    <string name="reason_incomplete">Taps done: %1$d of %2$d. Finish all taps for a result.</string>
+    <string name="reason_success_rate">Too many taps were not read the first time.</string>
+    <string name="reason_read_time">Reads were too slow for 5 in every 100 taps.</string>
+    <string name="reason_random_uid">At least one card changes its ID on every tap. That card type cannot identify a child.</string>
+    <string name="results_gps_section">GPS accuracy tests</string>
+    <string name="results_nfc_section">NFC read tests</string>
+    <string name="percent_value">%1$.1f%%</string>
+    <string name="ms_value">%1$.0f ms</string>
+
+    <!-- Route recording (notes §07.2.7, §11.3) -->
+    <string name="open_route_recording">Record a route</string>
+    <string name="route_title">Route recording</string>
+    <string name="route_intro">Ride the whole route on the bus. Each time the bus stops at a stop, press Mark stop. Recording continues with the screen off.</string>
+    <string name="label_route_name">Route name</string>
+    <string name="route_name_placeholder">e.g. Kahawa West</string>
+    <string name="label_direction">Direction</string>
+    <string name="direction_am">Morning: home to school</string>
+    <string name="direction_pm">Afternoon: school to home</string>
+    <string name="start_recording">Start recording</string>
+    <string name="recording_banner">Recording route: %1$s. Tap to open.</string>
+    <string name="metric_stops">Stops marked</string>
+    <string name="km_value">%1$.2f km</string>
+    <string name="label_stop_name">Stop name (optional)</string>
+    <string name="mark_stop">Mark stop</string>
+    <string name="stop_marked">Marked: stop %1$d</string>
+    <string name="no_recent_fix">No GPS fix in the last 10 seconds. Wait a moment and press again.</string>
+    <string name="stop_default_name">Stop %1$d</string>
+    <string name="finish_recording">Finish recording</string>
+    <string name="confirm_finish_title">Finish this recording?</string>
+    <string name="confirm_finish_body">Only finish when the bus has reached the end of the route.</string>
+    <string name="confirm_finish_yes">Finish</string>
+    <string name="confirm_keep_recording">Keep recording</string>
+    <string name="recording_finished">Recording finished</string>
+    <string name="recording_interrupted">Recording was interrupted. Saved up to the last fix.</string>
+    <string name="status_recording">Recording now</string>
+    <string name="status_interrupted">Interrupted, saved up to the last fix</string>
+    <string name="route_sketch_description">Shape of the recorded route with marked stops</string>
+    <string name="metric_offline">Time without network</string>
+    <string name="metric_longest_offline">Longest stretch without network</string>
+    <string name="offline_stretch_value">%1$d min %2$d s · %3$.0f m</string>
+    <string name="duration_value">%1$d:%2$02d:%3$02d</string>
+    <string name="record_another">Record another route</string>
+    <string name="results_route_section">Route recordings</string>
+    <string name="notification_channel_field">Trips and route recordings</string>
+    <string name="notification_recording_title">Recording route</string>
+    <string name="notification_recording_text">%1$s · tap to open</string>
+    <!-- Bus mode badge (notes §07.1.8) and Android floor (notes §07.1.5) -->
+    <string name="bus_mode_badge">BUS MODE</string>
+    <!-- Route accuracy and battery (notes §11.3) -->
+    <string name="metric_under_target">Fixes with accuracy under 5 m</string>
+    <string name="metric_battery_used">Battery</string>
+    <string name="battery_used_value">%1$d%% → %2$d%%</string>
+    <string name="battery_pass">Battery: enough for a 2-hour run (target: over 40%% left).</string>
+    <string name="battery_fail">Battery: not enough for a 2-hour run. Use a bus charger.</string>
+    <string name="battery_not_judged_charging">Battery not judged: the tablet was charging during the ride.</string>
+    <string name="battery_not_judged_short">Battery not judged: the ride was shorter than 30 minutes.</string>
+    <string name="battery_not_judged_unknown">Battery not judged: battery level unknown.</string>
+    <!-- Upload and export -->
+    <string name="upload_now">Upload now</string>
+    <string name="upload_running">Uploading…</string>
+    <string name="export_all">Export all results</string>
+    <string name="export_nothing">Nothing to export yet.</string>
+    <string name="export_failed">Could not create the export file.</string>
+    <string name="upload_settings">Server settings</string>
+    <string name="upload_counts">Uploaded: %1$d · Rejected: %2$d</string>
+    <string name="problem_not_configured">Server not set. Enter the server address and upload token in Server settings.</string>
+    <string name="problem_unauthorized">The server refused the upload token (%1$s). Check Server settings.</string>
+    <string name="problem_endpoint_missing">The server does not accept some results yet (%1$s). They stay on this tablet.</string>
+    <string name="problem_unreachable">Could not reach the server (%1$s). It tries again by itself.</string>
+    <string name="results_rejected">Rejected by server: %1$s</string>
+    <string name="settings_intro">Ask the project lead for the server address and upload token. Results upload by themselves when there is a network.</string>
+    <string name="label_server_url">Server address</string>
+    <string name="server_url_placeholder">e.g. https://test.tototwende.example</string>
+    <string name="label_upload_token">Upload token</string>
+    <string name="save">Save</string>
+    <string name="settings_saved">Saved. Uploading waiting results…</string>
+    <string name="error_url">Enter an address like https://example.com</string>
+
+    <!-- Kiosk redesign after mockups/tablet.html (T1, T20 to T24, T27) -->
+    <string name="check_screen_title">Set up this tablet</string>
+    <string name="check_step">Tablet check</string>
+    <string name="check_failed_title">This tablet cannot be used yet</string>
+    <plurals name="check_failed_body">
+        <item quantity="one">%d problem found. Fix it, then press Check again.</item>
+        <item quantity="other">%d problems found. Fix them, then press Check again.</item>
+    </plurals>
+    <string name="check_passed_title">Tablet check passed</string>
+    <string name="check_passed_body">This tablet has everything bus mode needs.</string>
+    <string name="check_again">Check again</string>
+    <string name="check_continue">Continue to field tools</string>
+    <string name="check_continue_anyway">Use field tools anyway</string>
+    <string name="check_help">Field test: write down every problem in the findings memo.</string>
+    <string name="check_list_title">Tablet check</string>
+    <string name="pass_android">Android OK</string>
+    <string name="pass_nfc">NFC on</string>
+    <string name="pass_gps">GPS found</string>
+    <string name="pass_play">Google Play OK</string>
+    <string name="pass_location">Location on</string>
+    <string name="problem_android_title">Android %1$s is too old</string>
+    <string name="problem_android_body">Needs Android 10 or newer. Ask EELAM for an approved tablet.</string>
+    <string name="problem_no_nfc_title">No NFC reader</string>
+    <string name="problem_no_nfc_body">Cards cannot be read on this tablet. Ask EELAM for an approved tablet.</string>
+    <string name="problem_nfc_off_title">NFC is OFF</string>
+    <string name="problem_nfc_off_body">Cards cannot be read.</string>
+    <string name="problem_nfc_off_steps">1. Press Open NFC settings\n2. Turn NFC on\n3. Come back, press Check again</string>
+    <string name="problem_no_gps_title">No GPS receiver</string>
+    <string name="problem_no_gps_body">The bus cannot be tracked with this tablet. Ask EELAM for an approved tablet.</string>
+    <string name="problem_no_play_title">Google Play services missing</string>
+    <string name="problem_no_play_body">Location and updates need Google Play services. Ask EELAM for an approved tablet.</string>
+    <string name="problem_location_off_title">Location is OFF</string>
+    <string name="problem_location_off_body">The bus cannot be tracked.</string>
+    <string name="problem_location_off_steps">1. Press Open location settings\n2. Turn Location on\n3. Come back, press Check again</string>
+    <string name="problem_permission_title">Location not allowed</string>
+    <string name="open_location_settings">Open location settings</string>
+
+    <string name="tool_gps_detail">2 minutes standing still. Gives real numbers per spot.</string>
+    <string name="tool_route_detail">Ride the route and mark each stop. Admin checks it later.</string>
+    <string name="tool_nfc_detail">200 taps per card type: read rate and read time.</string>
+    <string name="tool_results_detail">Upload, export and check what was measured.</string>
+    <string name="menu_note">For EELAM coordinators during field tests. The coordinator PIN and movement lock are not in this field-test version.</string>
+    <plurals name="menu_check_failed">
+        <item quantity="one">Tablet check: %d problem.</item>
+        <item quantity="other">Tablet check: %d problems.</item>
+    </plurals>
+    <string name="menu_tablet_check">Tablet check</string>
+    <string name="menu_exit">Exit field tools</string>
+
+    <string name="pill_gps_m">GPS %1$.0f m</string>
+    <string name="pill_gps_searching">GPS searching</string>
+    <string name="pill_gps_off">GPS off</string>
+    <string name="pill_gps_not_allowed">GPS not allowed</string>
+    <string name="pill_gps_error">GPS error</string>
+    <string name="pill_nfc_on">NFC on</string>
+    <string name="pill_nfc_off">NFC off</string>
+    <string name="pill_nfc_none">No NFC</string>
+    <string name="pill_offline">Offline</string>
+    <string name="pill_online">Online</string>
+    <string name="pill_battery">Battery %1$d%%</string>
+    <string name="pill_battery_charging">Battery %1$d%% charging</string>
+    <string name="pill_reference_entered">Reference point entered</string>
+    <string name="pill_no_reference">No reference point</string>
+    <string name="pill_waiting_upload">Waiting to upload</string>
+    <string name="pill_rejected">Rejected by server</string>
+    <string name="pill_not_saved">Not saved</string>
+    <string name="pill_all_uploaded">All uploaded</string>
+    <plurals name="pill_waiting_count">
+        <item quantity="one">%d waiting to upload</item>
+        <item quantity="other">%d waiting to upload</item>
+    </plurals>
+
+    <string name="gps_test_title_at">GPS accuracy test · %1$s</string>
+    <string name="gps_setup_heading">Stand on the mark, then start</string>
+    <string name="gps_spots_today">Spots tested today</string>
+    <string name="label_spot_name">Spot name</string>
+    <string name="accuracy_now">Accuracy right now</string>
+    <string name="accuracy_now_hint">the tablet\'s own estimate</string>
+    <string name="chart_target_line">%1$.0f m line</string>
+    <string name="so_far">So far (%1$d of %2$d readings)</string>
+    <string name="col_max">max</string>
+    <string name="row_phone_accuracy">Tablet accuracy</string>
+    <string name="row_distance_reference">Distance from reference</string>
+    <string name="seconds_short">%1$d s</string>
+    <string name="seconds_of_total">of %1$d s left</string>
+    <string name="running_hint">Hold the tablet flat, screen up. Do not walk around.</string>
+    <string name="verdict_pass_body">95%% of readings were under %1$s.</string>
+    <string name="verdict_fail_body">95%% of readings must be under %1$s. Here they were not.</string>
+    <string name="cep50_value">CEP50 %1$s</string>
+    <string name="cep95_value">CEP95 %1$s</string>
+    <string name="result_footer">%1$d readings · no reference point · %2$s · Android %3$s</string>
+    <string name="result_footer_reference">%1$d readings · reference point entered · %2$s · Android %3$s</string>
+    <string name="repeat_here">Repeat here</string>
+    <string name="next_spot">Next spot</string>
+
+    <string name="route_title_at">Record route · %1$s, %2$s</string>
+    <string name="route_setup_heading">Record a route</string>
+    <string name="rec_pill">REC %1$s</string>
+    <string name="km_short">%1$.1f km</string>
+    <string name="recorded_so_far">recorded so far</string>
+    <string name="last_stop">Last stop</string>
+    <string name="stop_named">Stop %1$d · %2$s</string>
+    <string name="stop_meta">%1$s · GPS %2$s</string>
+    <string name="route_saved_title">Route saved</string>
+    <string name="route_uploaded_title">Route uploaded</string>
+    <string name="route_interrupted_title">Route saved in part</string>
+    <plurals name="route_done_figures">
+        <item quantity="one">%1$d stop · %2$.1f km · %3$d min</item>
+        <item quantity="other">%1$d stops · %2$.1f km · %3$d min</item>
+    </plurals>
+    <string name="route_draft_note">Saved as a draft. A school admin checks it on the dashboard and publishes it before buses use it.</string>
+    <string name="route_shape_note">Line simplified to 5 m for the dashboard. Every fix is kept for the findings.</string>
+    <string name="metric_simplified_short">Points in the line</string>
+    <string name="simplified_value">%1$d of %2$d</string>
+    <string name="metric_under_target_short">under 5 m:</string>
+    <string name="metric_offline_short">offline:</string>
+    <string name="back_to_tools">Back to field tools</string>
+
+    <string name="nfc_test_title_card">NFC read test · %1$s</string>
+    <string name="nfc_setup_heading">Tap like a child would</string>
+    <string name="tap_card_now_sw">Gusa kadi hapa</string>
+    <string name="taps_done">Taps done</string>
+    <string name="nfc_findings">What the test found</string>
+    <string name="nfc_all_targets_met">Every target met</string>
+
+    <string name="kv_waiting">Waiting to upload</string>
+    <plurals name="records_count">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
+    <string name="kv_rejected">Rejected by server (kept)</string>
+    <string name="kv_server">Server</string>
+    <string name="kv_server_set">Set</string>
+    <string name="kv_server_not_set">Not set</string>
+    <string name="kv_last_attempt">Last upload attempt</string>
+    <string name="export_contains">The export is one zip file (JSON and CSV) with every result, for email, Drive or USB.</string>
+
+    <string name="settings_heading">Where results go</string>
+    <string name="settings_https_note">Release builds send over HTTPS only. The token stays on this tablet.</string>
+</resources>

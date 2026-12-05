@@ -1,0 +1,231 @@
+package com.eelam.tototwende.feature.onboarding
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import com.eelam.tototwende.core.designsystem.BrandColors
+import com.eelam.tototwende.core.designsystem.KioskButton
+import com.eelam.tototwende.core.designsystem.KioskButtonStyle
+import com.eelam.tototwende.core.designsystem.KioskIcon
+import com.eelam.tototwende.core.designsystem.KioskScaffold
+import com.eelam.tototwende.core.designsystem.KioskTokens
+import com.eelam.tototwende.core.designsystem.KioskTopBar
+import com.eelam.tototwende.core.designsystem.Poppins
+import com.eelam.tototwende.core.designsystem.TotoTwendeKioskTheme
+import com.eelam.tototwende.core.designsystem.R as DsR
+
+const val CHOOSER_ROUTE = "chooser"
+
+fun NavGraphBuilder.chooserScreen(onBusTablet: () -> Unit) {
+    composable(CHOOSER_ROUTE) { ChooserScreen(onBusTablet = onBusTablet) }
+}
+
+private enum class DeviceUse { PARENT, BUS }
+
+/**
+ * "How will this device be used?" (notes §07.1.2, mockup T0). Pick a card, then
+ * Continue. Field-test stub: parent mode is not built yet, and bus mode goes to the
+ * tablet check and field tools without enrolment (no server yet). The choice is not
+ * stored, so this shows on every cold start.
+ */
+@Composable
+fun ChooserScreen(onBusTablet: () -> Unit) {
+    var selected by rememberSaveable { mutableStateOf<DeviceUse?>(null) }
+    var showParentNotice by rememberSaveable { mutableStateOf(false) }
+
+    KioskScaffold(topBar = { KioskTopBar(title = stringResource(R.string.chooser_welcome)) }) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val wide = maxWidth >= 600.dp
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (wide) Modifier.fillMaxHeight() else Modifier.verticalScroll(rememberScrollState())),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Column {
+                    Text(
+                        stringResource(R.string.chooser_title),
+                        fontFamily = Poppins,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 34.sp,
+                        lineHeight = 38.sp,
+                    )
+                    // The question in the other language too: whoever sets up the
+                    // tablet may read only one of them (mockup T0).
+                    Text(
+                        stringResource(R.string.chooser_title_other_language),
+                        fontSize = 18.sp,
+                        color = KioskTokens.Muted,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                val parent: @Composable (Modifier) -> Unit = { m ->
+                    ModeCard(
+                        title = stringResource(R.string.chooser_parent),
+                        detail = stringResource(R.string.chooser_parent_detail),
+                        icon = DsR.drawable.ms_family_restroom,
+                        selected = selected == DeviceUse.PARENT,
+                        onClick = { selected = DeviceUse.PARENT },
+                        modifier = m,
+                    )
+                }
+                val bus: @Composable (Modifier) -> Unit = { m ->
+                    ModeCard(
+                        title = stringResource(R.string.chooser_bus),
+                        detail = stringResource(R.string.chooser_bus_detail),
+                        icon = DsR.drawable.ms_directions_bus,
+                        selected = selected == DeviceUse.BUS,
+                        onClick = { selected = DeviceUse.BUS },
+                        modifier = m,
+                    )
+                }
+                if (wide) {
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        parent(Modifier.weight(1f).fillMaxHeight())
+                        bus(Modifier.weight(1f).fillMaxHeight())
+                    }
+                } else {
+                    parent(Modifier.fillMaxWidth().heightIn(min = 200.dp))
+                    bus(Modifier.fillMaxWidth().heightIn(min = 200.dp))
+                }
+                Footer(
+                    wide = wide,
+                    note = stringResource(
+                        when (selected) {
+                            DeviceUse.PARENT -> R.string.chooser_parent_next
+                            DeviceUse.BUS -> R.string.chooser_bus_next
+                            null -> R.string.chooser_pick
+                        },
+                    ),
+                    enabled = selected != null,
+                    onContinue = {
+                        when (selected) {
+                            DeviceUse.BUS -> onBusTablet()
+                            DeviceUse.PARENT -> showParentNotice = true
+                            null -> Unit
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    if (showParentNotice) {
+        AlertDialog(
+            onDismissRequest = { showParentNotice = false },
+            title = { Text(stringResource(R.string.chooser_parent)) },
+            text = { Text(stringResource(R.string.chooser_parent_unavailable)) },
+            confirmButton = {
+                TextButton(onClick = { showParentNotice = false }) { Text(stringResource(R.string.chooser_ok)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun Footer(wide: Boolean, note: String, enabled: Boolean, onContinue: () -> Unit) {
+    val button: @Composable (Modifier) -> Unit = { m ->
+        KioskButton(
+            text = stringResource(R.string.chooser_continue),
+            onClick = onContinue,
+            trailingIcon = DsR.drawable.ms_arrow_forward,
+            style = KioskButtonStyle.GO,
+            big = true,
+            enabled = enabled,
+            modifier = m,
+        )
+    }
+    val noteText: @Composable (Modifier) -> Unit = { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(note, fontSize = 15.sp, color = KioskTokens.Muted)
+            Text(stringResource(R.string.chooser_field_test_note), fontSize = 13.sp, color = KioskTokens.Faint)
+        }
+    }
+    if (wide) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            noteText(Modifier.weight(1f))
+            button(Modifier.width(300.dp))
+        }
+    } else {
+        noteText(Modifier.fillMaxWidth())
+        button(Modifier.fillMaxWidth())
+    }
+}
+
+/** A device-use card (.mode): big icon, Poppins title, one line; yellow when chosen. */
+@Composable
+private fun ModeCard(
+    title: String,
+    detail: String,
+    @DrawableRes icon: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(28.dp)
+    val content = if (selected) BrandColors.NightNavy else Color.White
+    Box(
+        modifier
+            .background(if (selected) BrandColors.BusYellow else Color(0x14FFFFFF), shape)
+            .border(3.dp, if (selected) BrandColors.BusYellow else Color(0x2EFFFFFF), shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 26.dp, vertical = 22.dp),
+    ) {
+        Column(
+            Modifier.align(Alignment.CenterStart),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            KioskIcon(icon, size = 96.dp, tint = content)
+            Text(title, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 33.sp, color = content)
+            Text(detail, fontSize = 17.sp, color = content.copy(alpha = 0.8f))
+        }
+        if (selected) {
+            KioskIcon(DsR.drawable.ms_check_circle, size = 40.dp, tint = content, modifier = Modifier.align(Alignment.TopEnd))
+        }
+    }
+}
+
+@Preview(widthDp = 1000, heightDp = 640)
+@Composable
+private fun ChooserTabletPreview() {
+    TotoTwendeKioskTheme { ChooserScreen(onBusTablet = {}) }
+}
+
+@Preview(widthDp = 400, heightDp = 860)
+@Composable
+private fun ChooserPhonePreview() {
+    TotoTwendeKioskTheme { ChooserScreen(onBusTablet = {}) }
+}

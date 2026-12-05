@@ -1,0 +1,226 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "b04f75287c082bab6e45394ad94d2308",
+    "entities": [
+      {
+        "tableName": "gps_accuracy_tests",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`clientEventId` TEXT NOT NULL, `runAtEpochMillis` INTEGER NOT NULL, `locationLabel` TEXT NOT NULL, `testerName` TEXT NOT NULL, `durationSeconds` INTEGER NOT NULL, `thresholdM` REAL NOT NULL, `samples` INTEGER NOT NULL, `accuracyP50M` REAL, `accuracyP95M` REAL, `accuracyMaxM` REAL, `referenceLat` REAL, `referenceLng` REAL, `cep50M` REAL, `cep95M` REAL, `offsetMaxM` REAL, `result` TEXT NOT NULL, `failReasons` TEXT NOT NULL, `deviceModel` TEXT NOT NULL, `osVersion` TEXT NOT NULL, `appVersion` TEXT NOT NULL, `syncStatus` TEXT NOT NULL, PRIMARY KEY(`clientEventId`))",
+        "fields": [
+          {
+            "fieldPath": "clientEventId",
+            "columnName": "clientEventId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "runAtEpochMillis",
+            "columnName": "runAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "locationLabel",
+            "columnName": "locationLabel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "testerName",
+            "columnName": "testerName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationSeconds",
+            "columnName": "durationSeconds",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "thresholdM",
+            "columnName": "thresholdM",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "samples",
+            "columnName": "samples",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accuracyP50M",
+            "columnName": "accuracyP50M",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "accuracyP95M",
+            "columnName": "accuracyP95M",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "accuracyMaxM",
+            "columnName": "accuracyMaxM",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "referenceLat",
+            "columnName": "referenceLat",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "referenceLng",
+            "columnName": "referenceLng",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "cep50M",
+            "columnName": "cep50M",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "cep95M",
+            "columnName": "cep95M",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "offsetMaxM",
+            "columnName": "offsetMaxM",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "result",
+            "columnName": "result",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "failReasons",
+            "columnName": "failReasons",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceModel",
+            "columnName": "deviceModel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "osVersion",
+            "columnName": "osVersion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appVersion",
+            "columnName": "appVersion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncStatus",
+            "columnName": "syncStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "clientEventId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_gps_accuracy_tests_syncStatus",
+            "unique": false,
+            "columnNames": [
+              "syncStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_gps_accuracy_tests_syncStatus` ON `${TABLE_NAME}` (`syncStatus`)"
+          }
+        ]
+      },
+      {
+        "tableName": "gps_test_samples",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`testId` TEXT NOT NULL, `seq` INTEGER NOT NULL, `timeEpochMillis` INTEGER NOT NULL, `lat` REAL NOT NULL, `lng` REAL NOT NULL, `accuracyM` REAL, `speedMps` REAL, `provider` TEXT NOT NULL, PRIMARY KEY(`testId`, `seq`), FOREIGN KEY(`testId`) REFERENCES `gps_accuracy_tests`(`clientEventId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "testId",
+            "columnName": "testId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timeEpochMillis",
+            "columnName": "timeEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lat",
+            "columnName": "lat",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lng",
+            "columnName": "lng",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accuracyM",
+            "columnName": "accuracyM",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "speedMps",
+            "columnName": "speedMps",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "provider",
+            "columnName": "provider",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "testId",
+            "seq"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "gps_accuracy_tests",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "testId"
+            ],
+            "referencedColumns": [
+              "clientEventId"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b04f75287c082bab6e45394ad94d2308')"
+    ]
+  }
+}

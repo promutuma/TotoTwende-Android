@@ -1,0 +1,63 @@
+import com.eelam.tototwende.buildlogic.TotoTwendeApp
+import java.util.Properties
+
+plugins {
+    alias(libs.plugins.tototwende.android.application)
+    alias(libs.plugins.tototwende.android.compose)
+    alias(libs.plugins.tototwende.hilt)
+}
+
+android {
+    namespace = TotoTwendeApp.NAMESPACE
+
+    defaultConfig {
+        applicationId = TotoTwendeApp.APPLICATION_ID
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // Release signing from keystore.properties (git-ignored) or TOTOTWENDE_* environment
+    // variables (CI secrets). Without either, the release build is left unsigned.
+    val signingProps = Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.isFile }?.inputStream()?.use { load(it) }
+    }
+    fun signingValue(key: String, env: String): String? =
+        signingProps.getProperty(key) ?: providers.environmentVariable(env).orNull
+
+    val storePath = signingValue("storeFile", "TOTOTWENDE_KEYSTORE")
+    if (storePath != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = rootProject.file(storePath)
+                storePassword = signingValue("storePassword", "TOTOTWENDE_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "TOTOTWENDE_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "TOTOTWENDE_KEY_PASSWORD")
+            }
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+    }
+}
+
+dependencies {
+    implementation(projects.core.model)
+    implementation(projects.core.designsystem)
+    implementation(projects.feature.onboarding)
+    implementation(projects.feature.bus)
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}

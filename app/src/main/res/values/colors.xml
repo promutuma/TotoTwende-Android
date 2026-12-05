@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Twende green: app icon background (logo/BRAND-GUIDE.md §7). -->
+    <color name="launcher_background">#22A861</color>
+    <!-- Night navy: window background behind the kiosk theme, so no white flash at start. -->
+    <color name="night_navy">#1E2A4A</color>
+</resources>

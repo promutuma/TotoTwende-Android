@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The chooser and bus mode use the dark navy kiosk theme (mockups T0 to T28);
+         the window matches it. Parent mode will switch to the light theme in Compose. -->
+    <style name="Theme.TotoTwende" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night_navy</item>
+        <item name="android:colorBackground">@color/night_navy</item>
+    </style>
+</resources>

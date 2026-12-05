@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chooser_welcome">Karibu TotoTwende</string>
+    <string name="chooser_title">Kifaa hiki kitatumikaje?</string>
+    <!-- Swali hilo hilo kwa lugha nyingine (mockup T0). -->
+    <string name="chooser_title_other_language">How will this device be used?</string>
+    <string name="chooser_parent">Mzazi au mlezi</string>
+    <string name="chooser_parent_detail">Ona mtoto wako anapopanda na kushuka basi.</string>
+    <string name="chooser_bus">Kompyuta kibao ya basi la shule</string>
+    <string name="chooser_bus_detail">Kwa msimamizi wa basi, kwenye kompyuta kibao inayobaki ndani ya basi.</string>
+    <string name="chooser_pick">Chagua moja, kisha bonyeza Endelea.</string>
+    <string name="chooser_bus_next">Kompyuta kibao ya basi: kwanza ukaguzi wa kifaa, kisha zana za majaribio.</string>
+    <string name="chooser_parent_next">Mzazi: kisha ingia kwa namba yako ya simu.</string>
+    <string name="chooser_continue">Endelea</string>
+    <string name="chooser_field_test_note">Toleo la majaribio: zana za majaribio za kompyuta kibao ya basi pekee zinapatikana.</string>
+    <string name="chooser_parent_unavailable">Hali ya mzazi haipo kwenye toleo hili la majaribio.</string>
+    <string name="chooser_ok">Sawa</string>
+</resources>

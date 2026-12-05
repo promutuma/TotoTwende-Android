@@ -1,0 +1,469 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "d57060a870ff6eaa222cb4c515486244",
+    "entities": [
+      {
+        "tableName": "gps_accuracy_tests",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`clientEventId` TEXT NOT NULL, `runAtEpochMillis` INTEGER NOT NULL, `locationLabel` TEXT NOT NULL, `testerName` TEXT NOT NULL, `durationSeconds` INTEGER NOT NULL, `thresholdM` REAL NOT NULL, `samples` INTEGER NOT NULL, `accuracyP50M` REAL, `accuracyP95M` REAL, `accuracyMaxM` REAL, `referenceLat` REAL, `referenceLng` REAL, `cep50M` REAL, `cep95M` REAL, `offsetMaxM` REAL, `result` TEXT NOT NULL, `failReasons` TEXT NOT NULL, `deviceModel` TEXT NOT NULL, `osVersion` TEXT NOT NULL, `appVersion` TEXT NOT NULL, `syncStatus` TEXT NOT NULL, PRIMARY KEY(`clientEventId`))",
+        "fields": [
+          {
+            "fieldPath": "clientEventId",
+            "columnName": "clientEventId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "runAtEpochMillis",
+            "columnName": "runAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "locationLabel",
+            "columnName": "locationLabel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "testerName",
+            "columnName": "testerName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "durationSeconds",
+            "columnName": "durationSeconds",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "thresholdM",
+            "columnName": "thresholdM",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "samples",
+            "columnName": "samples",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accuracyP50M",
+            "columnName": "accuracyP50M",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "accuracyP95M",
+            "columnName": "accuracyP95M",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "accuracyMaxM",
+            "columnName": "accuracyMaxM",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "referenceLat",
+            "columnName": "referenceLat",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "referenceLng",
+            "columnName": "referenceLng",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "cep50M",
+            "columnName": "cep50M",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "cep95M",
+            "columnName": "cep95M",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "offsetMaxM",
+            "columnName": "offsetMaxM",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "result",
+            "columnName": "result",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "failReasons",
+            "columnName": "failReasons",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceModel",
+            "columnName": "deviceModel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "osVersion",
+            "columnName": "osVersion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appVersion",
+            "columnName": "appVersion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncStatus",
+            "columnName": "syncStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "clientEventId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_gps_accuracy_tests_syncStatus",
+            "unique": false,
+            "columnNames": [
+              "syncStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_gps_accuracy_tests_syncStatus` ON `${TABLE_NAME}` (`syncStatus`)"
+          }
+        ]
+      },
+      {
+        "tableName": "gps_test_samples",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`testId` TEXT NOT NULL, `seq` INTEGER NOT NULL, `timeEpochMillis` INTEGER NOT NULL, `lat` REAL NOT NULL, `lng` REAL NOT NULL, `accuracyM` REAL, `speedMps` REAL, `provider` TEXT NOT NULL, PRIMARY KEY(`testId`, `seq`), FOREIGN KEY(`testId`) REFERENCES `gps_accuracy_tests`(`clientEventId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "testId",
+            "columnName": "testId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timeEpochMillis",
+            "columnName": "timeEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lat",
+            "columnName": "lat",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lng",
+            "columnName": "lng",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accuracyM",
+            "columnName": "accuracyM",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "speedMps",
+            "columnName": "speedMps",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "provider",
+            "columnName": "provider",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "testId",
+            "seq"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "gps_accuracy_tests",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "testId"
+            ],
+            "referencedColumns": [
+              "clientEventId"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "nfc_test_sessions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`clientEventId` TEXT NOT NULL, `startedAtEpochMillis` INTEGER NOT NULL, `endedAtEpochMillis` INTEGER NOT NULL, `cardLabel` TEXT NOT NULL, `testerName` TEXT NOT NULL, `conditions` TEXT NOT NULL, `targetTaps` INTEGER NOT NULL, `attempts` INTEGER NOT NULL, `successfulReads` INTEGER NOT NULL, `failedReads` INTEGER NOT NULL, `missed` INTEGER NOT NULL, `successRate` REAL, `uniqueCards` INTEGER NOT NULL, `readP50Millis` REAL, `readP95Millis` REAL, `readMaxMillis` REAL, `rapidRepeats` INTEGER NOT NULL, `randomUidCards` INTEGER NOT NULL, `result` TEXT NOT NULL, `failReasons` TEXT NOT NULL, `deviceModel` TEXT NOT NULL, `osVersion` TEXT NOT NULL, `appVersion` TEXT NOT NULL, `syncStatus` TEXT NOT NULL, PRIMARY KEY(`clientEventId`))",
+        "fields": [
+          {
+            "fieldPath": "clientEventId",
+            "columnName": "clientEventId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startedAtEpochMillis",
+            "columnName": "startedAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endedAtEpochMillis",
+            "columnName": "endedAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cardLabel",
+            "columnName": "cardLabel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "testerName",
+            "columnName": "testerName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conditions",
+            "columnName": "conditions",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetTaps",
+            "columnName": "targetTaps",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "attempts",
+            "columnName": "attempts",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "successfulReads",
+            "columnName": "successfulReads",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "failedReads",
+            "columnName": "failedReads",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "missed",
+            "columnName": "missed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "successRate",
+            "columnName": "successRate",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "uniqueCards",
+            "columnName": "uniqueCards",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "readP50Millis",
+            "columnName": "readP50Millis",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "readP95Millis",
+            "columnName": "readP95Millis",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "readMaxMillis",
+            "columnName": "readMaxMillis",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "rapidRepeats",
+            "columnName": "rapidRepeats",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "randomUidCards",
+            "columnName": "randomUidCards",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "result",
+            "columnName": "result",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "failReasons",
+            "columnName": "failReasons",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deviceModel",
+            "columnName": "deviceModel",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "osVersion",
+            "columnName": "osVersion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "appVersion",
+            "columnName": "appVersion",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncStatus",
+            "columnName": "syncStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "clientEventId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_nfc_test_sessions_syncStatus",
+            "unique": false,
+            "columnNames": [
+              "syncStatus"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_nfc_test_sessions_syncStatus` ON `${TABLE_NAME}` (`syncStatus`)"
+          }
+        ]
+      },
+      {
+        "tableName": "nfc_test_attempts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionId` TEXT NOT NULL, `seq` INTEGER NOT NULL, `atEpochMillis` INTEGER NOT NULL, `outcome` TEXT NOT NULL, `uidHex` TEXT, `techs` TEXT, `sak` INTEGER, `atqaHex` TEXT, `readMillis` REAL, `error` TEXT, PRIMARY KEY(`sessionId`, `seq`), FOREIGN KEY(`sessionId`) REFERENCES `nfc_test_sessions`(`clientEventId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "sessionId",
+            "columnName": "sessionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "seq",
+            "columnName": "seq",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "atEpochMillis",
+            "columnName": "atEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "outcome",
+            "columnName": "outcome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uidHex",
+            "columnName": "uidHex",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "techs",
+            "columnName": "techs",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sak",
+            "columnName": "sak",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "atqaHex",
+            "columnName": "atqaHex",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "readMillis",
+            "columnName": "readMillis",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "error",
+            "columnName": "error",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionId",
+            "seq"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "nfc_test_sessions",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "sessionId"
+            ],
+            "referencedColumns": [
+              "clientEventId"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd57060a870ff6eaa222cb4c515486244')"
+    ]
+  }
+}

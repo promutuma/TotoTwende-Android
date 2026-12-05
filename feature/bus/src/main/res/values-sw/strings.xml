@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kiswahili. Draft translation: needs review by a native speaker before field use. -->
+<resources>
+    <string name="nav_back">Rudi</string>
+    <string name="home_title">Zana za majaribio · mratibu</string>
+
+
+    <string name="value_wifi">Wi-Fi</string>
+    <string name="value_mobile">Data ya simu</string>
+    <string name="value_searching">Inatafuta…</string>
+    <string name="value_missing">hakuna</string>
+    <string name="gps_value_m">%1$.1f m</string>
+
+
+    <string name="allow_location">Ruhusu mahali</string>
+    <string name="location_permission_rationale">Ruhusa ya mahali inahitajika ili kupima usahihi wa GPS.</string>
+    <string name="open_gps_test">Jaribio la usahihi wa GPS</string>
+    <string name="open_results">Matokeo yaliyohifadhiwa</string>
+    <plurals name="pending_count">
+        <item quantity="one">Tokeo %d bado halijapakiwa</item>
+        <item quantity="other">Matokeo %d bado hayajapakiwa</item>
+    </plurals>
+
+    <string name="gps_test_title">Jaribio la usahihi wa GPS</string>
+    <plurals name="gps_test_intro">
+        <item quantity="one">Simama tuli mahali palipowekwa alama, ukiona anga vizuri. Jaribio huchukua sekunde %d. Weka kompyuta kibao mahali pamoja hadi limalizike.</item>
+        <item quantity="other">Simama tuli mahali palipowekwa alama, ukiona anga vizuri. Jaribio huchukua sekunde %d. Weka kompyuta kibao mahali pamoja hadi limalizike.</item>
+    </plurals>
+    <string name="label_location">Mahali gani?</string>
+    <string name="preset_school_gate">Lango la shule</string>
+    <string name="preset_open_stop">Kituo kilicho wazi</string>
+    <string name="preset_built_up_stop">Kituo chenye majengo mengi</string>
+    <string name="label_tester">Jina lako</string>
+    <string name="label_reference_title">Sehemu ya marejeleo iliyopimwa (si lazima)</string>
+    <string name="label_reference_help">Ikiwa mahali hapa pana viwianishi vinavyojulikana, viweke ili kupima kosa halisi, si tu kile kompyuta kibao inaripoti.</string>
+    <string name="label_ref_lat">Latitudo</string>
+    <string name="label_ref_lng">Longitudo</string>
+    <string name="error_required">Inahitajika</string>
+    <string name="error_lat">Weka latitudo kati ya -90 na 90</string>
+    <string name="error_lng">Weka longitudo kati ya -180 na 180</string>
+    <string name="error_ref_both">Weka latitudo na longitudo zote mbili, au usiweke yoyote</string>
+    <string name="error_permission">Ruhusa ya mahali haikutolewa.</string>
+    <string name="error_location_off">Mahali pamezimwa. Pawashe kwenye Mipangilio kisha ujaribu tena.</string>
+    <string name="error_location_failed">Imeshindwa kupata vipimo vya GPS. Jaribu tena.</string>
+    <string name="start_test">Anza jaribio la dakika 2</string>
+    <string name="cancel_test">Simamisha jaribio</string>
+
+    <string name="running_title">Simama tuli kwenye alama</string>
+
+    <string name="metric_samples">Vipimo vilivyotumika</string>
+    <string name="metric_p95">Usahihi (p95)</string>
+
+    <string name="verdict_pass">IMEFAULU</string>
+    <string name="verdict_fail">HAIJAFAULU</string>
+    <string name="reason_too_few">Vipimo vya GPS ni vichache mno. Nenda mahali penye anga wazi ujaribu tena.</string>
+    <string name="reason_p95">Usahihi ulioripotiwa na kompyuta kibao haukuwa chini ya lengo kwa vipimo 95 kati ya kila 100.</string>
+    <string name="reason_cep95">Vipimo vilikuwa mbali mno na sehemu ya marejeleo kwa vipimo 95 kati ya kila 100.</string>
+    <string name="saved_note">Imehifadhiwa kwenye kompyuta kibao hii. Itapakiwa yenyewe kukiwa na mtandao.</string>
+    <string name="save_failed">Imeshindwa kuhifadhi matokeo haya. Andika namba hizi.</string>
+    <string name="honest_note">Matokeo yamehifadhiwa kama yalivyopimwa. Fanya jaribio kwenye lango la shule, kituo kilicho wazi na kituo chenye majengo mengi.</string>
+
+    <string name="results_title">Matokeo ya majaribio yaliyohifadhiwa</string>
+    <string name="results_empty">Bado hakuna majaribio.</string>
+    <string name="results_not_uploaded">Haijapakiwa</string>
+    <string name="results_uploaded">Imepakiwa</string>
+
+    <!-- Jaribio la kusoma NFC -->
+    <string name="open_nfc_test">Jaribio la kusoma NFC</string>
+    <string name="nfc_test_title">Jaribio la kusoma NFC</string>
+    <plurals name="nfc_test_intro">
+        <item quantity="one">Gusisha kadi ya majaribio kwenye kompyuta kibao kama mtoto angefanya: kwa haraka, ikiwa imeinama, kutoka pande tofauti. Kila kompyuta kibao isipoitikia, bonyeza Mguso umekosa. Lengo ni mguso %d kwa kila aina ya kadi.</item>
+        <item quantity="other">Gusisha kadi ya majaribio kwenye kompyuta kibao kama mtoto angefanya: kwa haraka, ikiwa imeinama, kutoka pande tofauti. Kila kompyuta kibao isipoitikia, bonyeza Mguso umekosa. Lengo ni miguso %d kwa kila aina ya kadi.</item>
+    </plurals>
+    <string name="nfc_off">NFC imezimwa. Iwashe ili kufanya jaribio.</string>
+    <string name="nfc_not_present">Kompyuta kibao hii haina kisoma NFC.</string>
+    <string name="open_nfc_settings">Fungua mipangilio ya NFC</string>
+    <string name="label_card_type">Aina ya kadi</string>
+    <string name="label_conditions">Hali (si lazima)</string>
+    <string name="conditions_placeholder">mf. miguso ya haraka, imeinama, ndani ya mfuko wa kamba</string>
+    <string name="start_session">Anza kipindi</string>
+    <string name="taps_progress">%1$d / %2$d</string>
+    <string name="tap_card_now">Gusa kadi hapa</string>
+    <string name="tap_ok">Imesomwa kwa %1$.0f ms</string>
+    <string name="tap_failed">Imeshindwa kusoma (%1$s). Gusisha tena.</string>
+    <string name="tap_random_uid">Kadi hii hubadilisha kitambulisho chake kila mguso. Haiwezi kutumika.</string>
+    <string name="tap_missed_recorded">Mguso uliokosa umerekodiwa</string>
+    <string name="missed_tap">Mguso umekosa (kadi haikusomwa)</string>
+    <string name="undo_missed">Tendua mguso uliokosa wa mwisho</string>
+    <string name="recent_attempts">Miguso ya karibuni</string>
+    <string name="attempt_missed">umekosa</string>
+    <string name="finish_session">Maliza na uhifadhi</string>
+    <string name="discard_session">Futa kipindi</string>
+    <string name="new_session">Jaribu kadi nyingine</string>
+    <string name="metric_attempts">Miguso</string>
+    <string name="metric_first_tap_success">Imesomwa mara ya kwanza</string>
+    <string name="metric_read_failed">Makosa ya kusoma</string>
+    <string name="metric_missed">Miguso iliyokosa</string>
+    <string name="metric_read_p50">Muda wa kawaida wa kusoma (p50)</string>
+    <string name="metric_read_p95">Muda wa kusoma (p95)</string>
+    <string name="metric_read_max">Usomaji wa polepole zaidi</string>
+    <string name="metric_unique_cards">Kadi tofauti</string>
+    <string name="metric_rapid_repeats">Usomaji unaorudiwa ndani ya sekunde 3</string>
+    <string name="nfc_target">Lengo · miguso: %1$d · imesomwa mara ya kwanza: angalau %2$.0f%% · muda wa kusoma: chini ya %3$.0f ms</string>
+    <string name="reason_incomplete">Miguso iliyofanyika: %1$d kati ya %2$d. Maliza miguso yote ili upate matokeo.</string>
+    <string name="reason_success_rate">Miguso mingi mno haikusomwa mara ya kwanza.</string>
+    <string name="reason_read_time">Usomaji ulikuwa wa polepole mno kwa miguso 5 kati ya kila 100.</string>
+    <string name="reason_random_uid">Angalau kadi moja hubadilisha kitambulisho chake kila mguso. Aina hiyo ya kadi haiwezi kumtambua mtoto.</string>
+    <string name="results_gps_section">Majaribio ya usahihi wa GPS</string>
+    <string name="results_nfc_section">Majaribio ya kusoma NFC</string>
+    <string name="percent_value">%1$.1f%%</string>
+    <string name="ms_value">%1$.0f ms</string>
+
+    <!-- Kurekodi njia -->
+    <string name="open_route_recording">Rekodi njia</string>
+    <string name="route_title">Kurekodi njia</string>
+    <string name="route_intro">Panda basi njia nzima. Kila basi linaposimama kwenye kituo, bonyeza Weka kituo. Kurekodi kunaendelea hata skrini ikizimwa.</string>
+    <string name="label_route_name">Jina la njia</string>
+    <string name="route_name_placeholder">mf. Kahawa West</string>
+    <string name="label_direction">Mwelekeo</string>
+    <string name="direction_am">Asubuhi: nyumbani hadi shuleni</string>
+    <string name="direction_pm">Mchana: shuleni hadi nyumbani</string>
+    <string name="start_recording">Anza kurekodi</string>
+    <string name="recording_banner">Inarekodi njia: %1$s. Gusa ili kufungua.</string>
+    <string name="metric_stops">Vituo vilivyowekwa</string>
+    <string name="km_value">%1$.2f km</string>
+    <string name="label_stop_name">Jina la kituo (si lazima)</string>
+    <string name="mark_stop">Weka kituo</string>
+    <string name="stop_marked">Kimewekwa: kituo %1$d</string>
+    <string name="no_recent_fix">Hakuna kipimo cha GPS katika sekunde 10 zilizopita. Subiri kidogo kisha ubonyeze tena.</string>
+    <string name="stop_default_name">Kituo %1$d</string>
+    <string name="finish_recording">Maliza kurekodi</string>
+    <string name="confirm_finish_title">Maliza rekodi hii?</string>
+    <string name="confirm_finish_body">Maliza tu basi likifika mwisho wa njia.</string>
+    <string name="confirm_finish_yes">Maliza</string>
+    <string name="confirm_keep_recording">Endelea kurekodi</string>
+    <string name="recording_finished">Kurekodi kumekamilika</string>
+    <string name="recording_interrupted">Kurekodi kulikatizwa. Imehifadhiwa hadi kipimo cha mwisho.</string>
+    <string name="status_recording">Inarekodi sasa</string>
+    <string name="status_interrupted">Ilikatizwa, imehifadhiwa hadi kipimo cha mwisho</string>
+    <string name="route_sketch_description">Umbo la njia iliyorekodiwa pamoja na vituo vilivyowekwa</string>
+    <string name="metric_offline">Muda bila mtandao</string>
+    <string name="metric_longest_offline">Sehemu ndefu zaidi bila mtandao</string>
+    <string name="offline_stretch_value">dakika %1$d sekunde %2$d · %3$.0f m</string>
+    <string name="duration_value">%1$d:%2$02d:%3$02d</string>
+    <string name="record_another">Rekodi njia nyingine</string>
+    <string name="results_route_section">Njia zilizorekodiwa</string>
+    <string name="notification_channel_field">Safari na kurekodi njia</string>
+    <string name="notification_recording_title">Inarekodi njia</string>
+    <string name="notification_recording_text">%1$s · gusa ili kufungua</string>
+    <string name="bus_mode_badge">HALI YA BASI</string>
+    <string name="metric_under_target">Vipimo vyenye usahihi chini ya m 5</string>
+    <string name="metric_battery_used">Betri</string>
+    <string name="battery_used_value">%1$d%% → %2$d%%</string>
+    <string name="battery_pass">Betri: inatosha safari ya saa 2 (lengo: zaidi ya 40%% kubaki).</string>
+    <string name="battery_fail">Betri: haitoshi safari ya saa 2. Tumia chaja ya basi.</string>
+    <string name="battery_not_judged_charging">Betri haikupimwa: kompyuta kibao ilikuwa ikichaji wakati wa safari.</string>
+    <string name="battery_not_judged_short">Betri haikupimwa: safari ilikuwa fupi kuliko dakika 30.</string>
+    <string name="battery_not_judged_unknown">Betri haikupimwa: kiwango cha betri hakijulikani.</string>
+    <string name="upload_now">Pakia sasa</string>
+    <string name="upload_running">Inapakia…</string>
+    <string name="export_all">Hamisha matokeo yote</string>
+    <string name="export_nothing">Bado hakuna cha kuhamisha.</string>
+    <string name="export_failed">Imeshindwa kutengeneza faili la kuhamisha.</string>
+    <string name="upload_settings">Mipangilio ya seva</string>
+    <string name="upload_counts">Zimepakiwa: %1$d · Zimekataliwa: %2$d</string>
+    <string name="problem_not_configured">Seva haijawekwa. Weka anwani ya seva na tokeni ya kupakia kwenye Mipangilio ya seva.</string>
+    <string name="problem_unauthorized">Seva imekataa tokeni ya kupakia (%1$s). Angalia Mipangilio ya seva.</string>
+    <string name="problem_endpoint_missing">Seva bado haipokei baadhi ya matokeo (%1$s). Yanabaki kwenye kompyuta kibao hii.</string>
+    <string name="problem_unreachable">Imeshindwa kufikia seva (%1$s). Itajaribu tena yenyewe.</string>
+    <string name="results_rejected">Imekataliwa na seva: %1$s</string>
+    <string name="settings_intro">Omba anwani ya seva na tokeni ya kupakia kutoka kwa kiongozi wa mradi. Matokeo hupakiwa yenyewe kukiwa na mtandao.</string>
+    <string name="label_server_url">Anwani ya seva</string>
+    <string name="server_url_placeholder">mf. https://test.tototwende.example</string>
+    <string name="label_upload_token">Tokeni ya kupakia</string>
+    <string name="save">Hifadhi</string>
+    <string name="settings_saved">Imehifadhiwa. Inapakia matokeo yanayosubiri…</string>
+    <string name="error_url">Weka anwani kama https://example.com</string>
+
+    <!-- Muundo mpya kufuata mockups/tablet.html (T1, T20 hadi T24, T27). Rasimu: inahitaji kukaguliwa na mzungumzaji asilia. -->
+    <string name="check_screen_title">Andaa kompyuta kibao hii</string>
+    <string name="check_step">Ukaguzi wa kifaa</string>
+    <string name="check_failed_title">Kompyuta kibao hii haiwezi kutumika bado</string>
+    <plurals name="check_failed_body">
+        <item quantity="one">Tatizo %d limepatikana. Lirekebishe, kisha bonyeza Kagua tena.</item>
+        <item quantity="other">Matatizo %d yamepatikana. Yarekebishe, kisha bonyeza Kagua tena.</item>
+    </plurals>
+    <string name="check_passed_title">Ukaguzi umefaulu</string>
+    <string name="check_passed_body">Kompyuta kibao hii ina kila kitu kinachohitajika kwa hali ya basi.</string>
+    <string name="check_again">Kagua tena</string>
+    <string name="check_continue">Endelea kwenye zana za majaribio</string>
+    <string name="check_continue_anyway">Tumia zana za majaribio hata hivyo</string>
+    <string name="check_help">Jaribio la uwanjani: andika kila tatizo kwenye ripoti ya matokeo.</string>
+    <string name="check_list_title">Ukaguzi wa kifaa</string>
+    <string name="pass_android">Android sawa</string>
+    <string name="pass_nfc">NFC imewashwa</string>
+    <string name="pass_gps">GPS ipo</string>
+    <string name="pass_play">Google Play sawa</string>
+    <string name="pass_location">Mahali pamewashwa</string>
+    <string name="problem_android_title">Android %1$s ni ya zamani mno</string>
+    <string name="problem_android_body">Inahitaji Android 10 au mpya zaidi. Omba EELAM kompyuta kibao iliyoidhinishwa.</string>
+    <string name="problem_no_nfc_title">Hakuna kisoma NFC</string>
+    <string name="problem_no_nfc_body">Kadi haziwezi kusomwa kwenye kifaa hiki. Omba EELAM kompyuta kibao iliyoidhinishwa.</string>
+    <string name="problem_nfc_off_title">NFC IMEZIMWA</string>
+    <string name="problem_nfc_off_body">Kadi haziwezi kusomwa.</string>
+    <string name="problem_nfc_off_steps">1. Bonyeza Fungua mipangilio ya NFC\n2. Washa NFC\n3. Rudi, bonyeza Kagua tena</string>
+    <string name="problem_no_gps_title">Hakuna kipokezi cha GPS</string>
+    <string name="problem_no_gps_body">Basi haliwezi kufuatiliwa kwa kifaa hiki. Omba EELAM kompyuta kibao iliyoidhinishwa.</string>
+    <string name="problem_no_play_title">Huduma za Google Play hazipo</string>
+    <string name="problem_no_play_body">Mahali na masasisho yanahitaji huduma za Google Play. Omba EELAM kompyuta kibao iliyoidhinishwa.</string>
+    <string name="problem_location_off_title">Mahali PAMEZIMWA</string>
+    <string name="problem_location_off_body">Basi haliwezi kufuatiliwa.</string>
+    <string name="problem_location_off_steps">1. Bonyeza Fungua mipangilio ya mahali\n2. Washa Mahali\n3. Rudi, bonyeza Kagua tena</string>
+    <string name="problem_permission_title">Ruhusa ya mahali haijatolewa</string>
+    <string name="open_location_settings">Fungua mipangilio ya mahali</string>
+
+    <string name="tool_gps_detail">Dakika 2 ukiwa umesimama. Hutoa namba halisi kwa kila mahali.</string>
+    <string name="tool_route_detail">Panda basi njia nzima na uweke kila kituo. Msimamizi ataikagua baadaye.</string>
+    <string name="tool_nfc_detail">Miguso 200 kwa kila aina ya kadi: kiwango na muda wa kusoma.</string>
+    <string name="tool_results_detail">Pakia, hamisha na kagua kilichopimwa.</string>
+    <string name="menu_note">Kwa waratibu wa EELAM wakati wa majaribio ya uwanjani. PIN ya mratibu na kufunga wakati basi linatembea havipo kwenye toleo hili la majaribio.</string>
+    <plurals name="menu_check_failed">
+        <item quantity="one">Ukaguzi wa kifaa: tatizo %d.</item>
+        <item quantity="other">Ukaguzi wa kifaa: matatizo %d.</item>
+    </plurals>
+    <string name="menu_tablet_check">Ukaguzi wa kifaa</string>
+    <string name="menu_exit">Toka kwenye zana</string>
+
+    <string name="pill_gps_m">GPS m %1$.0f</string>
+    <string name="pill_gps_searching">GPS inatafuta</string>
+    <string name="pill_gps_off">GPS imezimwa</string>
+    <string name="pill_gps_not_allowed">GPS hairuhusiwi</string>
+    <string name="pill_gps_error">Hitilafu ya GPS</string>
+    <string name="pill_nfc_on">NFC imewashwa</string>
+    <string name="pill_nfc_off">NFC imezimwa</string>
+    <string name="pill_nfc_none">Hakuna NFC</string>
+    <string name="pill_offline">Hakuna mtandao</string>
+    <string name="pill_online">Mtandaoni</string>
+    <string name="pill_battery">Betri %1$d%%</string>
+    <string name="pill_battery_charging">Betri %1$d%% inachaji</string>
+    <string name="pill_reference_entered">Alama ya marejeo imewekwa</string>
+    <string name="pill_no_reference">Hakuna alama ya marejeo</string>
+    <string name="pill_waiting_upload">Inasubiri kupakiwa</string>
+    <string name="pill_rejected">Imekataliwa na seva</string>
+    <string name="pill_not_saved">Haijahifadhiwa</string>
+    <string name="pill_all_uploaded">Yote yamepakiwa</string>
+    <plurals name="pill_waiting_count">
+        <item quantity="one">%d inasubiri kupakiwa</item>
+        <item quantity="other">%d yanasubiri kupakiwa</item>
+    </plurals>
+
+    <string name="gps_test_title_at">Jaribio la usahihi wa GPS · %1$s</string>
+    <string name="gps_setup_heading">Simama kwenye alama, kisha anza</string>
+    <string name="gps_spots_today">Mahali yaliyojaribiwa leo</string>
+    <string name="label_spot_name">Jina la mahali</string>
+    <string name="accuracy_now">Usahihi sasa hivi</string>
+    <string name="accuracy_now_hint">makadirio ya kifaa chenyewe</string>
+    <string name="chart_target_line">mstari wa m %1$.0f</string>
+    <string name="so_far">Hadi sasa (vipimo %1$d kati ya %2$d)</string>
+    <string name="col_max">juu</string>
+    <string name="row_phone_accuracy">Usahihi wa kifaa</string>
+    <string name="row_distance_reference">Umbali kutoka alama</string>
+    <string name="seconds_short">s %1$d</string>
+    <string name="seconds_of_total">zimebaki kati ya s %1$d</string>
+    <string name="running_hint">Shika kifaa kikiwa bapa, skrini juu. Usitembee.</string>
+    <string name="verdict_pass_body">95%% ya vipimo vilikuwa chini ya %1$s.</string>
+    <string name="verdict_fail_body">95%% ya vipimo lazima viwe chini ya %1$s. Hapa havikuwa.</string>
+    <string name="cep50_value">CEP50 %1$s</string>
+    <string name="cep95_value">CEP95 %1$s</string>
+    <string name="result_footer">vipimo %1$d · hakuna alama ya marejeo · %2$s · Android %3$s</string>
+    <string name="result_footer_reference">vipimo %1$d · alama ya marejeo imewekwa · %2$s · Android %3$s</string>
+    <string name="repeat_here">Rudia hapa</string>
+    <string name="next_spot">Mahali pengine</string>
+
+    <string name="route_title_at">Rekodi njia · %1$s, %2$s</string>
+    <string name="route_setup_heading">Rekodi njia</string>
+    <string name="rec_pill">REKODI %1$s</string>
+    <string name="km_short">km %1$.1f</string>
+    <string name="recorded_so_far">zimerekodiwa hadi sasa</string>
+    <string name="last_stop">Kituo cha mwisho</string>
+    <string name="stop_named">Kituo %1$d · %2$s</string>
+    <string name="stop_meta">%1$s · GPS %2$s</string>
+    <string name="route_saved_title">Njia imehifadhiwa</string>
+    <string name="route_uploaded_title">Njia imepakiwa</string>
+    <string name="route_interrupted_title">Sehemu ya njia imehifadhiwa</string>
+    <plurals name="route_done_figures">
+        <item quantity="one">kituo %1$d · km %2$.1f · dakika %3$d</item>
+        <item quantity="other">vituo %1$d · km %2$.1f · dakika %3$d</item>
+    </plurals>
+    <string name="route_draft_note">Imehifadhiwa kama rasimu. Msimamizi wa shule huikagua kwenye dashibodi na kuichapisha kabla mabasi hayajaitumia.</string>
+    <string name="route_shape_note">Mstari umerahisishwa hadi m 5 kwa dashibodi. Kila kipimo kinahifadhiwa kwa ripoti.</string>
+    <string name="metric_simplified_short">Alama kwenye mstari</string>
+    <string name="simplified_value">%1$d kati ya %2$d</string>
+    <string name="metric_under_target_short">chini ya m 5:</string>
+    <string name="metric_offline_short">bila mtandao:</string>
+    <string name="back_to_tools">Rudi kwenye zana</string>
+
+    <string name="nfc_test_title_card">Jaribio la kusoma NFC · %1$s</string>
+    <string name="nfc_setup_heading">Gusa kama mtoto angefanya</string>
+    <string name="tap_card_now_sw">Tap card here</string>
+    <string name="taps_done">Miguso iliyofanyika</string>
+    <string name="nfc_findings">Jaribio limegundua nini</string>
+    <string name="nfc_all_targets_met">Malengo yote yamefikiwa</string>
+
+    <string name="kv_waiting">Inasubiri kupakiwa</string>
+    <plurals name="records_count">
+        <item quantity="one">tokeo %d</item>
+        <item quantity="other">matokeo %d</item>
+    </plurals>
+    <string name="kv_rejected">Yaliyokataliwa na seva (yamehifadhiwa)</string>
+    <string name="kv_server">Seva</string>
+    <string name="kv_server_set">Imewekwa</string>
+    <string name="kv_server_not_set">Haijawekwa</string>
+    <string name="kv_last_attempt">Jaribio la mwisho la kupakia</string>
+    <string name="export_contains">Faili moja la zip (JSON na CSV) lenye kila tokeo, kwa barua pepe, Drive au USB.</string>
+
+    <string name="settings_heading">Matokeo yanakwenda wapi</string>
+    <string name="settings_https_note">Matoleo rasmi hutuma kupitia HTTPS pekee. Tokeni inabaki kwenye kifaa hiki.</string>
+</resources>
