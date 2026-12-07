@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -102,7 +103,8 @@ class BusHomeViewModel @Inject constructor(
     val syncState: StateFlow<SyncState> = syncer.state
 
     val status: StateFlow<TabletStatus> = combine(
-        combine(accuracy, refreshTick) { acc, _ -> acc },
+        // Re-read on resume (permission) and as soon as location is switched on or off.
+        combine(accuracy, refreshTick, location.settingChanges().onStart { emit(Unit) }) { acc, _, _ -> acc },
         nfc.state(),
         monitor.network(),
         monitor.battery(),

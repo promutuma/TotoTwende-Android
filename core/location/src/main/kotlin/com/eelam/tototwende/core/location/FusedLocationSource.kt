@@ -2,7 +2,10 @@ package com.eelam.tototwende.core.location
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
@@ -38,6 +41,22 @@ internal class FusedLocationSource @Inject constructor(
     override fun isLocationEnabled(): Boolean {
         val manager = context.getSystemService(LocationManager::class.java) ?: return false
         return LocationManagerCompat.isLocationEnabled(manager)
+    }
+
+    override fun settingChanges(): Flow<Unit> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(Unit)
+            }
+        }
+        // A protected system broadcast: delivered to a not-exported receiver too.
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        awaitClose { context.unregisterReceiver(receiver) }
     }
 
     @SuppressLint("MissingPermission") // checked below; collectors get a SecurityException

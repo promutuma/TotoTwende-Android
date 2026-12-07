@@ -86,8 +86,8 @@ to keep going, the choice is noted. Each one is easy to change.
   While it is open, `lintDebug` and `assembleRelease` fail on that module with "file in use".
   Close Android Studio, or run `assembleRelease -x :core:designsystem:lintVitalAnalyzeRelease`.
   That module did not change tonight.
-- **Location switched on while the bus home is open** shows only after the app is resumed
-  (switch away and back). Permission changes are picked up the same way.
+- **Location switched on or off while the bus home is open** now shows straight away. A
+  permission granted in Settings is picked up when the app is resumed.
 - **Fixed during the emulator run on 7 Dec:** the card issue list clipped after one card, and the
   big result text overlapped itself on a phone-sized screen. The Field tools footer still said the
   coordinator PIN and movement lock were missing. All fixed.

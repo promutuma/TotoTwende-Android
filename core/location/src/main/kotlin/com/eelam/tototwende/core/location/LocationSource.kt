@@ -2,6 +2,7 @@ package com.eelam.tototwende.core.location
 
 import com.eelam.tototwende.core.model.LocationFix
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 interface LocationSource {
     /** True when ACCESS_FINE_LOCATION is granted. */
@@ -9,6 +10,12 @@ interface LocationSource {
 
     /** True when the device's location setting is on. */
     fun isLocationEnabled(): Boolean
+
+    /**
+     * Emits whenever the device's location setting is switched on or off, so screens can read
+     * [isLocationEnabled] again without waiting for a resume. Cold: listens while collected.
+     */
+    fun settingChanges(): Flow<Unit> = emptyFlow()
 
     /**
      * High-accuracy fixes at roughly [intervalMillis]. Cold: starts updates on collect,
