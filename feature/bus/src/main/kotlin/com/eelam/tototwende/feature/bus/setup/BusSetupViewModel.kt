@@ -147,8 +147,9 @@ class BusSetupViewModel @Inject constructor(
                     runtime.start()
                     EnrolMessage.Enrolled
                 }
-                is EnrolOutcome.InvalidCode -> EnrolMessage.InvalidCode(outcome.message)
+                is EnrolOutcome.InvalidCode -> EnrolMessage.InvalidCode(outcome.otherField)
                 EnrolOutcome.TooManyTries -> EnrolMessage.TooManyTries
+                EnrolOutcome.UpdateRequired -> EnrolMessage.UpdateRequired
                 is EnrolOutcome.Failed -> EnrolMessage.Failed(outcome.reason)
             }
             _state.update { it.copy(enrolling = false, message = message, done = message == EnrolMessage.Enrolled) }

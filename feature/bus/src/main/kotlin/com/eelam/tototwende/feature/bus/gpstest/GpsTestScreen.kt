@@ -271,7 +271,7 @@ private fun RunningContent(state: GpsTestUiState.Running, onStop: () -> Unit, mo
             AccuracyChart(state.recentAccuracies, GPS_THRESHOLD_M)
             MetricTable(
                 header = listOf(
-                    stringResource(R.string.so_far, summary.samples, totalSeconds),
+                    pluralStringResource(R.plurals.so_far, totalSeconds, summary.samples, totalSeconds),
                     "p50",
                     "p95",
                     stringResource(R.string.col_max),
@@ -418,8 +418,9 @@ private fun FinishedContent(
                 )
             }
             Text(
-                stringResource(
-                    if (state.hasReference) R.string.result_footer_reference else R.string.result_footer,
+                pluralStringResource(
+                    if (state.hasReference) R.plurals.result_footer_reference else R.plurals.result_footer,
+                    summary.samples,
                     summary.samples,
                     Build.MODEL,
                     Build.VERSION.RELEASE,

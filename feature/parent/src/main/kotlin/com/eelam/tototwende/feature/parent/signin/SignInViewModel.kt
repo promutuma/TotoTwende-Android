@@ -21,7 +21,7 @@ import javax.inject.Inject
 
 enum class SignInStep { PHONE, CODE }
 
-enum class SignInError { PHONE_INVALID, CODE_WRONG, CODE_EXPIRED, TOO_MANY, OFFLINE, SERVER }
+enum class SignInError { PHONE_INVALID, CODE_WRONG, CODE_EXPIRED, TOO_MANY, UPDATE_REQUIRED, OFFLINE, SERVER }
 
 data class SignInUiState(
     val step: SignInStep = SignInStep.PHONE,
@@ -116,6 +116,7 @@ class SignInViewModel @Inject constructor(
                         error = when (result.status) {
                             422 -> SignInError.PHONE_INVALID
                             429 -> SignInError.TOO_MANY
+                            426 -> SignInError.UPDATE_REQUIRED
                             else -> SignInError.SERVER
                         },
                     )
@@ -152,6 +153,7 @@ class SignInViewModel @Inject constructor(
                         error = when {
                             result.code == ErrorCodes.OTP_EXPIRED -> SignInError.CODE_EXPIRED
                             result.status == 429 -> SignInError.TOO_MANY
+                            result.status == 426 -> SignInError.UPDATE_REQUIRED
                             result.status == 422 -> SignInError.CODE_WRONG
                             else -> SignInError.SERVER
                         },

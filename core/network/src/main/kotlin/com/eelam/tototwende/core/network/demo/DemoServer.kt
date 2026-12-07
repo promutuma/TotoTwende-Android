@@ -165,12 +165,14 @@ object DemoServer {
             s.taps += Tap("tap_" + short(), trip.id, sid, kind, iso(at), source, delayed)
         }
         // This morning: the usual school run once it is over, otherwise relative to now so a
-        // demo given early still shows a finished trip.
+        // demo given early still shows a finished trip. Never before midnight (it would land on
+        // yesterday and today would look empty) and never a tap in the future.
         val usual = LocalDate.now(zone).atTime(6, 40).atZone(zone).toInstant()
-        val start = if (now.isAfter(usual.plus(60, ChronoUnit.MINUTES))) usual else now.minus(60, ChronoUnit.MINUTES)
+        val dayStart = LocalDate.now(zone).atStartOfDay(zone).toInstant()
+        val start = if (now.isAfter(usual.plus(60, ChronoUnit.MINUTES))) usual else maxOf(now.minus(60, ChronoUnit.MINUTES), dayStart)
         val am = trip("demo-am-0", "am", start)
-        tap(am, "s1", "board", start.plus(10, ChronoUnit.MINUTES))
-        tap(am, "s2", "board", start.plus(18, ChronoUnit.MINUTES))
+        tap(am, "s1", "board", start.plus(10, ChronoUnit.MINUTES).coerceAtMost(now))
+        tap(am, "s2", "board", start.plus(18, ChronoUnit.MINUTES).coerceAtMost(now))
         tap(am, "s1", "alight", start.plus(48, ChronoUnit.MINUTES).coerceAtMost(now))
         tap(am, "s2", "alight", start.plus(50, ChronoUnit.MINUTES).coerceAtMost(now), source = "manual")
         // The school days before.

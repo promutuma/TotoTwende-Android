@@ -22,9 +22,12 @@ import javax.inject.Inject
 sealed interface EnrolMessage {
     data object Enrolled : EnrolMessage
 
-    data class InvalidCode(val detail: String?) : EnrolMessage
+    /** [otherField]: the server refused another field than the code (see EnrolOutcome). */
+    data class InvalidCode(val otherField: String?) : EnrolMessage
 
     data object TooManyTries : EnrolMessage
+
+    data object UpdateRequired : EnrolMessage
 
     data class Failed(val reason: String) : EnrolMessage
 }
@@ -82,8 +85,9 @@ class UploadSettingsViewModel @Inject constructor(
                     scheduler.requestUpload()
                     EnrolMessage.Enrolled
                 }
-                is EnrolOutcome.InvalidCode -> EnrolMessage.InvalidCode(outcome.message)
+                is EnrolOutcome.InvalidCode -> EnrolMessage.InvalidCode(outcome.otherField)
                 EnrolOutcome.TooManyTries -> EnrolMessage.TooManyTries
+                EnrolOutcome.UpdateRequired -> EnrolMessage.UpdateRequired
                 is EnrolOutcome.Failed -> EnrolMessage.Failed(outcome.reason)
             }
             _state.update {

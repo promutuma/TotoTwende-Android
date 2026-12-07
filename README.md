@@ -32,7 +32,7 @@ Docs in this repository:
 | [contracts/README.md](contracts/README.md) | The pinned API contract, what the drift test checks, how to move the pin |
 | [docs/field-test-build.md](docs/field-test-build.md) | Build, sign, install, enrol and configure the field-test build; what is uploaded where; what the export contains; known limits |
 
-## Current state: both modes built (version 0.2.0, not yet run against the real backend)
+## Current state: both modes built (version 1.0.0, not yet run against the real backend)
 
 On top of the Phase 0 field-test build, both modes now work end to end against
 [tools/mock_backend.py](tools/mock_backend.py), a contract-shaped mock. They have **not** been run
@@ -163,6 +163,16 @@ Everything is filled in or shown on screen: phone `0712 345 678`, code `123456`,
 `DEMO2026`, handler and coordinator PIN `123456`. On the trip screen, "Simulate a card tap" stands
 in for a card. For a build to hand to schools or funders:
 `./gradlew assembleRelease -Pdemo=true` (the release build otherwise has no demo link).
+
+### The test server
+
+The test server is `https://tototwende.eelaminnovations.co.ke/`. Build for it with
+`./gradlew installDebug -PapiBaseUrl=https://tototwende.eelaminnovations.co.ke/`, or type the
+address in the server field. Checked on 8 Dec 2026: every endpoint the app uses is there, and it
+answers in the contract's format. Its minimum app version is 1.0.0 (`MIN_APP_VERSION_BUS` and
+`MIN_APP_VERSION_PARENT` in its `.env`). Below that it answers `426 app_update_required`, which
+the app shows as "This app version is too old". The app was raised from 0.2.0 to 1.0.0 on 8 Dec
+2026 to get past it.
 
 ### Try both modes on the emulator against the mock backend
 

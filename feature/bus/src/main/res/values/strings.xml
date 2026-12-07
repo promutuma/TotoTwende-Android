@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Brand name, not translated (notes §14.2). -->
 
     <string name="nav_back">Back</string>
@@ -186,7 +186,8 @@
     <string name="enrol_again">Enrol again</string>
     <string name="enrol_running">Enrolling…</string>
     <string name="enrolled_ok">Enrolled. Uploading waiting results…</string>
-    <string name="enrol_invalid_code">The server did not accept this code (%1$s). Codes work once and expire after 15 minutes: ask for a new one.</string>
+    <string name="enrol_invalid_code">This code is wrong, used or expired. A code works once, for 15 minutes: ask the school admin for a new one.</string>
+    <string name="enrol_invalid_other">The server did not accept the details (%1$s). Check them and try again.</string>
     <string name="enrol_too_many">Too many tries from this network. Wait a minute and try again.</string>
     <string name="enrol_failed">Could not enrol (%1$s). Check the server address and the network.</string>
     <string name="enrolled_status">Enrolled on %1$s</string>
@@ -272,7 +273,10 @@
     <string name="accuracy_now">Accuracy right now</string>
     <string name="accuracy_now_hint">the tablet\'s own estimate</string>
     <string name="chart_target_line">%1$.0f m line</string>
-    <string name="so_far">So far (%1$d of %2$d readings)</string>
+    <plurals name="so_far">
+        <item quantity="one">So far (%1$d of %2$d reading)</item>
+        <item quantity="other">So far (%1$d of %2$d readings)</item>
+    </plurals>
     <string name="col_max">max</string>
     <string name="row_phone_accuracy">Tablet accuracy</string>
     <string name="row_distance_reference">Distance from reference</string>
@@ -283,8 +287,14 @@
     <string name="verdict_fail_body">95%% of readings must be under %1$s. Here they were not.</string>
     <string name="cep50_value">CEP50 %1$s</string>
     <string name="cep95_value">CEP95 %1$s</string>
-    <string name="result_footer">%1$d readings · no reference point · %2$s · Android %3$s</string>
-    <string name="result_footer_reference">%1$d readings · reference point entered · %2$s · Android %3$s</string>
+    <plurals name="result_footer">
+        <item quantity="one">%1$d reading · no reference point · %2$s · Android %3$s</item>
+        <item quantity="other">%1$d readings · no reference point · %2$s · Android %3$s</item>
+    </plurals>
+    <plurals name="result_footer_reference">
+        <item quantity="one">%1$d reading · reference point entered · %2$s · Android %3$s</item>
+        <item quantity="other">%1$d readings · reference point entered · %2$s · Android %3$s</item>
+    </plurals>
     <string name="repeat_here">Repeat here</string>
     <string name="next_spot">Next spot</string>
 
@@ -335,7 +345,7 @@
 
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
-    <string name="pin_dots_description">%1$d of %2$d digits entered</string>
+    <string name="pin_dots_description" tools:ignore="PluralsCandidate">%1$d of %2$d digits entered</string>
     <string name="pin_delete">Delete last digit</string>
     <string name="setup_title">Set up a bus tablet</string>
     <string name="setup_step_check">Step 1 of 2: device check</string>
@@ -430,7 +440,7 @@
     <string name="event_saved_body">The school dashboard shows it once it is sent. If children are waiting at stops, call the school office as well.</string>
     <string name="event_emergency_title">Emergency recorded</string>
     <string name="event_emergency_body">CALL THE SCHOOL OFFICE NOW. The emergency also goes to the school dashboard, but do not wait for it.</string>
-    <string name="manifest_counts">%1$d expected · %2$d on bus · %3$d dropped off</string>
+    <string name="manifest_counts" tools:ignore="PluralsCandidate">%1$d expected · %2$d on bus · %3$d dropped off</string>
     <string name="manifest_mark">Forgot card</string>
     <string name="manifest_mark_title">Mark %1$s by hand?</string>
     <string name="manifest_mark_body">Only for a child who forgot their card. It is recorded as a manual mark.</string>

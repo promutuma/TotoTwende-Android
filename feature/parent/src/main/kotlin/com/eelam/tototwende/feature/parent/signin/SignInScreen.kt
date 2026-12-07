@@ -151,6 +151,7 @@ private fun errorText(error: SignInError) = stringResource(
         SignInError.CODE_WRONG -> R.string.signin_code_wrong
         SignInError.CODE_EXPIRED -> R.string.signin_code_expired
         SignInError.TOO_MANY -> R.string.signin_too_many
+        SignInError.UPDATE_REQUIRED -> R.string.error_update_required
         SignInError.OFFLINE -> R.string.error_offline
         SignInError.SERVER -> R.string.error_server
     },

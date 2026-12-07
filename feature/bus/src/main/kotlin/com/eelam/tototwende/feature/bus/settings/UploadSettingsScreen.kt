@@ -109,11 +109,9 @@ fun UploadSettingsScreen(
                 )
                 when (val message = state.message) {
                     EnrolMessage.Enrolled -> InlineNote(stringResource(R.string.enrolled_ok), StatusLevel.OK)
-                    is EnrolMessage.InvalidCode -> InlineNote(
-                        stringResource(R.string.enrol_invalid_code, message.detail ?: "HTTP 422"),
-                        StatusLevel.BAD,
-                    )
+                    is EnrolMessage.InvalidCode -> InlineNote(invalidCodeText(message), StatusLevel.BAD)
                     EnrolMessage.TooManyTries -> InlineNote(stringResource(R.string.enrol_too_many), StatusLevel.WARN)
+                    EnrolMessage.UpdateRequired -> InlineNote(stringResource(R.string.problem_update), StatusLevel.BAD)
                     is EnrolMessage.Failed -> InlineNote(stringResource(R.string.enrol_failed, message.reason), StatusLevel.BAD)
                     null -> if (state.enrolling) {
                         InlineNote(stringResource(R.string.enrol_running), null, icon = DsR.drawable.ms_sync)
@@ -140,3 +138,8 @@ fun UploadSettingsScreen(
         )
     }
 }
+
+/** The code was refused: the app's own words (translated). Another field: the server's line. */
+@Composable
+internal fun invalidCodeText(message: EnrolMessage.InvalidCode): String =
+    message.otherField?.let { stringResource(R.string.enrol_invalid_other, it) } ?: stringResource(R.string.enrol_invalid_code)

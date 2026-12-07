@@ -36,11 +36,18 @@ sealed interface UploadOutcome {
 sealed interface EnrolOutcome {
     data class Enrolled(val response: EnrolResponse) : EnrolOutcome
 
-    /** 422: the code is wrong, used or expired (the server does not say which). */
-    data class InvalidCode(val message: String?) : EnrolOutcome
+    /**
+     * 422. [otherField] is null when the code itself was refused (wrong, used or expired; the
+     * server does not say which), which the app says in its own words. Otherwise it is the
+     * server's line about the other field, e.g. `label: ...`.
+     */
+    data class InvalidCode(val otherField: String? = null) : EnrolOutcome
 
     /** 429: too many tries from this network; wait a minute. */
     data object TooManyTries : EnrolOutcome
+
+    /** 426: this app version is below the server's minimum; only an update helps. */
+    data object UpdateRequired : EnrolOutcome
 
     /** Network down, 404 (wrong address), 5xx, anything else. */
     data class Failed(val reason: String) : EnrolOutcome
@@ -94,8 +101,9 @@ class FieldTestApi(target: UploadTarget, appVersion: String, client: OkHttpClien
             val enrolled = response.body()
             return when {
                 response.isSuccessful && enrolled != null -> EnrolOutcome.Enrolled(enrolled)
-                response.code() == 422 -> EnrolOutcome.InvalidCode(response.apiError()?.detail)
+                response.code() == 422 -> EnrolOutcome.InvalidCode(response.apiError()?.takeUnless { it.errors.isNullOrEmpty() || "code" in it.errors }?.detail)
                 response.code() == 429 -> EnrolOutcome.TooManyTries
+                response.code() == 426 -> EnrolOutcome.UpdateRequired
                 else -> EnrolOutcome.Failed("HTTP ${response.code()}")
             }
         }

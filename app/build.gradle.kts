@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = TotoTwendeApp.APPLICATION_ID
         versionCode = 1
-        versionName = "0.2.0"
+        versionName = "1.0.0"
         // Production host is not chosen yet (hosting, decision 6). Pass
         // -PapiBaseUrl=https://api.<domain>/ ; a signed release refuses the placeholder.
         buildConfigField("String", "API_BASE_URL", "\"$releaseApiUrl\"")

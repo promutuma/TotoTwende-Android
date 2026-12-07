@@ -182,7 +182,8 @@
     <string name="enrol_again">Sajili tena</string>
     <string name="enrol_running">Inasajili…</string>
     <string name="enrolled_ok">Kimesajiliwa. Inapakia matokeo yanayosubiri…</string>
-    <string name="enrol_invalid_code">Seva haikukubali msimbo huu (%1$s). Msimbo hutumika mara moja na huisha baada ya dakika 15: omba mpya.</string>
+    <string name="enrol_invalid_code">Msimbo huu si sahihi, umeshatumika au umeisha muda. Msimbo hutumika mara moja, kwa dakika 15: omba mpya kwa msimamizi wa shule.</string>
+    <string name="enrol_invalid_other">Seva haikukubali maelezo (%1$s). Yaangalie kisha ujaribu tena.</string>
     <string name="enrol_too_many">Majaribio mengi mno kutoka mtandao huu. Subiri dakika moja ujaribu tena.</string>
     <string name="enrol_failed">Imeshindwa kusajili (%1$s). Angalia anwani ya seva na mtandao.</string>
     <string name="enrolled_status">Kimesajiliwa tarehe %1$s</string>
@@ -268,7 +269,10 @@
     <string name="accuracy_now">Usahihi sasa hivi</string>
     <string name="accuracy_now_hint">makadirio ya kifaa chenyewe</string>
     <string name="chart_target_line">mstari wa m %1$.0f</string>
-    <string name="so_far">Hadi sasa (vipimo %1$d kati ya %2$d)</string>
+    <plurals name="so_far">
+        <item quantity="one">Hadi sasa (kipimo %1$d kati ya %2$d)</item>
+        <item quantity="other">Hadi sasa (vipimo %1$d kati ya %2$d)</item>
+    </plurals>
     <string name="col_max">juu</string>
     <string name="row_phone_accuracy">Usahihi wa kifaa</string>
     <string name="row_distance_reference">Umbali kutoka alama</string>
@@ -279,8 +283,14 @@
     <string name="verdict_fail_body">95%% ya vipimo lazima viwe chini ya %1$s. Hapa havikuwa.</string>
     <string name="cep50_value">CEP50 %1$s</string>
     <string name="cep95_value">CEP95 %1$s</string>
-    <string name="result_footer">vipimo %1$d · hakuna alama ya marejeo · %2$s · Android %3$s</string>
-    <string name="result_footer_reference">vipimo %1$d · alama ya marejeo imewekwa · %2$s · Android %3$s</string>
+    <plurals name="result_footer">
+        <item quantity="one">kipimo %1$d · hakuna alama ya marejeo · %2$s · Android %3$s</item>
+        <item quantity="other">vipimo %1$d · hakuna alama ya marejeo · %2$s · Android %3$s</item>
+    </plurals>
+    <plurals name="result_footer_reference">
+        <item quantity="one">kipimo %1$d · alama ya marejeo imewekwa · %2$s · Android %3$s</item>
+        <item quantity="other">vipimo %1$d · alama ya marejeo imewekwa · %2$s · Android %3$s</item>
+    </plurals>
     <string name="repeat_here">Rudia hapa</string>
     <string name="next_spot">Mahali pengine</string>
 

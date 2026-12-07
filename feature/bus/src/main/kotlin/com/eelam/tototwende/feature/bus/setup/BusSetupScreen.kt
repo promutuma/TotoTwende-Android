@@ -40,6 +40,7 @@ import com.eelam.tototwende.core.designsystem.StatPill
 import com.eelam.tototwende.core.designsystem.StatusLevel
 import com.eelam.tototwende.feature.bus.R
 import com.eelam.tototwende.feature.bus.settings.EnrolMessage
+import com.eelam.tototwende.feature.bus.settings.invalidCodeText
 import com.eelam.tototwende.feature.bus.ui.BusTopBar
 import com.eelam.tototwende.feature.bus.ui.TwoPanes
 import com.eelam.tototwende.core.designsystem.R as DsR
@@ -206,8 +207,9 @@ private fun EnrolStep(state: BusSetupUiState, viewModel: BusSetupViewModel) {
                 }
                 if (state.pinError) InlineNote(stringResource(R.string.setup_pin_error), StatusLevel.BAD)
                 when (val m = state.message) {
-                    is EnrolMessage.InvalidCode -> InlineNote(stringResource(R.string.enrol_invalid_code, m.detail ?: "422"), StatusLevel.BAD)
+                    is EnrolMessage.InvalidCode -> InlineNote(invalidCodeText(m), StatusLevel.BAD)
                     EnrolMessage.TooManyTries -> InlineNote(stringResource(R.string.enrol_too_many), StatusLevel.WARN)
+                    EnrolMessage.UpdateRequired -> InlineNote(stringResource(R.string.problem_update), StatusLevel.BAD)
                     is EnrolMessage.Failed -> InlineNote(stringResource(R.string.enrol_failed, m.reason), StatusLevel.BAD)
                     else -> Unit
                 }

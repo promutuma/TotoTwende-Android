@@ -127,18 +127,26 @@ class FieldTestApiTest {
     }
 
     @Test
-    fun `enrol with a bad code or too many tries`() = runTest {
+    fun `enrol with a bad code, too many tries or an old app`() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(422).setBody(
                 """{"message":"This code is wrong, used or expired.","errors":{"code":["This code is wrong, used or expired."]}}""",
             ),
         )
+        server.enqueue(
+            MockResponse().setResponseCode(422).setBody(
+                """{"message":"The label is too long.","errors":{"label":["The label is too long."]}}""",
+            ),
+        )
         server.enqueue(MockResponse().setResponseCode(429))
+        server.enqueue(MockResponse().setResponseCode(426).setBody("""{"message":"Please update the app.","code":"app_update_required"}"""))
         server.enqueue(MockResponse().setResponseCode(404))
         val url = server.url("/").toString()
         val request = EnrolRequest("BADCODE1", "", "SM-X200", "0.1.0")
-        assertEquals(EnrolOutcome.InvalidCode("code: This code is wrong, used or expired."), FieldTestApi.enrol(url, request, "0.1.0"))
+        assertEquals(EnrolOutcome.InvalidCode(), FieldTestApi.enrol(url, request, "0.1.0"))
+        assertEquals(EnrolOutcome.InvalidCode("label: The label is too long."), FieldTestApi.enrol(url, request, "0.1.0"))
         assertEquals(EnrolOutcome.TooManyTries, FieldTestApi.enrol(url, request, "0.1.0"))
+        assertEquals(EnrolOutcome.UpdateRequired, FieldTestApi.enrol(url, request, "0.1.0"))
         assertEquals(EnrolOutcome.Failed("HTTP 404"), FieldTestApi.enrol(url, request, "0.1.0"))
     }
 
