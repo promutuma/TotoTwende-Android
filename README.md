@@ -55,6 +55,10 @@ against `tototwende-web` yet. The contract pin is `tototwende-web@af321b3` (7 De
   - Reports (delay, breakdown, emergency) are sent to the school dashboard
     (`POST /device/trips/{id}/events`), ahead of taps in the queue. The dialog shows "Sent",
     "Waiting for network" or "Refused".
+  - Emergency shows the school office number in large text, with "Call the school office" when the
+    tablet can place the call (a SIM, and no pin; under Lock Task only if the device policy
+    allowlists the phone app). A coordinator sets the number in Field tools: the contract does not
+    send it to the tablet yet.
   - Offline first: SQLCipher Room database and an ordered upload queue per trip (start, taps,
     events, taps, pings, end) on WorkManager.
   - A foreground location service during trips, heartbeats, and a roster refresh every 5 minutes.
@@ -84,6 +88,8 @@ against `tototwende-web` yet. The contract pin is `tototwende-web@af321b3` (7 De
   - History: 30 days, with manual and late taps labelled. Consent can be withdrawn there.
   - Account: notification preferences, language, the school office line, privacy, sign out (this
     phone or every phone), and "Use this device as a school bus tablet".
+- **Release guard:** a signed release build fails if the API address is still the placeholder or
+  is not `https://` (`:app:checkReleaseApiUrl`). Unsigned builds and `-Pdemo=true` builds pass.
 - **API:** 28 endpoints. `ContractDriftTest` checks verbs, paths, parameters, bodies, responses,
   enums and limits against the pinned contract.
 - **Release builds:** R8 rules in `core/network/consumer-rules.pro`. Without them every release

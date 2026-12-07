@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -67,6 +68,7 @@ import com.eelam.tototwende.core.designsystem.Poppins
 import com.eelam.tototwende.core.designsystem.StatPill
 import com.eelam.tototwende.core.designsystem.StatusLevel
 import com.eelam.tototwende.feature.bus.R
+import com.eelam.tototwende.feature.bus.kiosk.BusKiosk
 import com.eelam.tototwende.feature.bus.ui.BusTopBar
 import com.eelam.tototwende.feature.bus.ui.KeepScreenOn
 import com.eelam.tototwende.feature.bus.ui.rememberTapFeedback
@@ -94,6 +96,7 @@ fun TripScreen(
     val ended by viewModel.tripEnded.collectAsStateWithLifecycle(initialValue = false)
     var simulate by rememberSaveable { mutableStateOf(false) }
     val report by viewModel.report.collectAsStateWithLifecycle()
+    val officePhone by viewModel.officePhone.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     KeepScreenOn()
@@ -190,11 +193,17 @@ fun TripScreen(
     }
     report?.let { shown ->
         val emergency = shown.kind == "emergency"
+        val context = LocalContext.current
+        val phone = officePhone.takeIf { emergency }
+        val canDial = remember(phone) { phone != null && BusKiosk.canDial(context, phone) }
         AlertDialog(
             onDismissRequest = viewModel::closeReport,
             title = { Text(stringResource(if (emergency) R.string.event_emergency_title else R.string.event_saved_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Scrolls on small screens; the buttons below always stay in view.
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // The number first: it is what the handler needs in an emergency.
+                    phone?.let { OfficeNumber(it, canDial) }
                     Text(stringResource(if (emergency) R.string.event_emergency_body else R.string.event_saved_body))
                     when (shown.syncStatus) {
                         SyncStatus.SYNCED -> InlineNote(stringResource(R.string.event_status_sent), StatusLevel.OK)
@@ -203,8 +212,31 @@ fun TripScreen(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = viewModel::closeReport) { Text(stringResource(R.string.ok)) } },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (phone != null && canDial) {
+                        KioskButton(
+                            stringResource(R.string.emergency_call),
+                            { runCatching { context.startActivity(BusKiosk.dialIntent(phone)) } },
+                            Modifier.fillMaxWidth(),
+                            icon = DsR.drawable.ms_call,
+                            style = KioskButtonStyle.DANGER,
+                        )
+                    }
+                    TextButton(onClick = viewModel::closeReport) { Text(stringResource(R.string.ok)) }
+                }
+            },
         )
+    }
+}
+
+/** The school office number, large. Without a way to call from here, how to reach it. */
+@Composable
+private fun OfficeNumber(phone: String, canDial: Boolean) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.emergency_office_label), fontSize = 16.sp, color = KioskTokens.Muted)
+        Text(phone, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp, softWrap = false)
+        if (!canDial) InlineNote(stringResource(R.string.emergency_call_other_phone), StatusLevel.WARN, icon = DsR.drawable.ms_call)
     }
 }
 

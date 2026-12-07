@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.runtime.Composable
@@ -58,6 +59,24 @@ object BusKiosk {
         allowlistIfLabOwner(activity)
         if (state(activity) != KioskState.OFF) return
         runCatching { activity.startLockTask() }.onFailure { Log.w(TAG, "startLockTask failed", it) }
+    }
+
+    /** Opens the phone app with [number] filled in (no call permission needed). */
+    fun dialIntent(number: String): Intent = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number.filter { it.isDigit() || it == '+' }, null))
+
+    /**
+     * True when this tablet can place a call and the phone app may open: the tablet has
+     * telephony, a dialer answers, and the lock allows it (a pin blocks every other app; Lock
+     * Task only the apps the device policy does not allowlist).
+     */
+    fun canDial(context: Context, number: String): Boolean {
+        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) return false
+        val dialer = dialIntent(number).resolveActivity(context.packageManager)?.packageName ?: return false
+        return when (state(context)) {
+            KioskState.OFF -> true
+            KioskState.PINNED -> false
+            KioskState.LOCKED -> context.getSystemService(DevicePolicyManager::class.java).isLockTaskPermitted(dialer)
+        }
     }
 
     /** Releases Lock Task or the pin (bus mode ended: school wipe, or the demo left). */

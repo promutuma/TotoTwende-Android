@@ -53,6 +53,21 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context, p
     private val _lastReport = MutableStateFlow(readReport())
     val lastReport: StateFlow<UploadReport?> = _lastReport.asStateFlow()
 
+    private val _officePhone = MutableStateFlow(prefs.getString(KEY_OFFICE_PHONE, null))
+
+    /**
+     * The school office number shown with Emergency. Set by a coordinator in the field tools:
+     * the contract gives the tablet no office number yet (proposed as `settings.office_phone`).
+     * Not a driver or handler number (N10). A wipe removes it.
+     */
+    val officePhone: StateFlow<String?> = _officePhone.asStateFlow()
+
+    fun setOfficePhone(phone: String?) {
+        val value = phone?.trim()?.ifBlank { null }
+        prefs.edit { if (value == null) remove(KEY_OFFICE_PHONE) else putString(KEY_OFFICE_PHONE, value) }
+        _officePhone.value = value
+    }
+
     /** The server address typed last, kept even when the tablet is not enrolled. */
     val lastBaseUrl: String get() = prefs.getString(KEY_URL, null).orEmpty()
 
@@ -98,6 +113,7 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context, p
         }
         refresh()
         _lastReport.value = null
+        _officePhone.value = null
     }
 
     private fun refresh() {
@@ -132,16 +148,24 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context, p
         )
     }
 
-    private companion object {
-        const val KEY_URL = "base_url"
-        const val KEY_TOKEN = "token"
-        const val KEY_DEVICE_ID = "device_id"
-        const val KEY_TENANT_ID = "tenant_id"
-        const val KEY_ENROLLED_AT = "enrolled_at"
-        const val KEY_AT = "last_at"
-        const val KEY_UPLOADED = "last_uploaded"
-        const val KEY_REJECTED = "last_rejected"
-        const val KEY_PROBLEM = "last_problem"
-        const val KEY_DETAIL = "last_detail"
+    companion object {
+        /** 9 to 15 digits, optionally with +, spaces, dashes or brackets: 0712 345 678, +254 20 123 4567. */
+        fun isValidPhone(phone: String): Boolean {
+            val t = phone.trim()
+            return t.matches(PHONE) && t.count(Char::isDigit) in 9..15
+        }
+
+        private val PHONE = Regex("""^\+?[0-9 ()-]+$""")
+        private const val KEY_URL = "base_url"
+        private const val KEY_OFFICE_PHONE = "office_phone"
+        private const val KEY_TOKEN = "token"
+        private const val KEY_DEVICE_ID = "device_id"
+        private const val KEY_TENANT_ID = "tenant_id"
+        private const val KEY_ENROLLED_AT = "enrolled_at"
+        private const val KEY_AT = "last_at"
+        private const val KEY_UPLOADED = "last_uploaded"
+        private const val KEY_REJECTED = "last_rejected"
+        private const val KEY_PROBLEM = "last_problem"
+        private const val KEY_DETAIL = "last_detail"
     }
 }

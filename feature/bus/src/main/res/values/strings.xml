@@ -528,4 +528,16 @@ A session stays open for 10 minutes.</string>
     <string name="cards_read_none">No cards yet.</string>
     <string name="cards_simulate">Simulate a card</string>
     <string name="cards_done">Done</string>
+    <!-- School office phone (field tools) and the Emergency call -->
+    <string name="office_tool_title">School office phone</string>
+    <string name="office_tool_detail">Shown with Emergency, so the handler can call the school.</string>
+    <string name="office_tool_not_set">Not set yet</string>
+    <string name="office_dialog_body">The school office number the handler should call in an emergency. Never the personal number of the driver or a handler. It is kept on this tablet only.</string>
+    <string name="office_dialog_label">Phone number</string>
+    <string name="office_dialog_invalid">Enter a phone number, for example 0712 345 678.</string>
+    <string name="office_save">Save</string>
+    <string name="office_remove">Remove</string>
+    <string name="emergency_office_label">School office</string>
+    <string name="emergency_call">Call the school office</string>
+    <string name="emergency_call_other_phone">This tablet cannot make calls. Call this number from a phone.</string>
 </resources>

@@ -24,8 +24,12 @@ to keep going, the choice is noted. Each one is easy to change.
    check too?
 3. **Delay, breakdown and emergency reports.** **Done on 7 Dec:** they are now sent
    (`POST /device/trips/{id}/events`, in the contract since `af321b3`), ahead of taps in the
-   queue, and the dialog shows whether the school has them. Still open: should Emergency also
-   offer a "Call the school office" button using the office number?
+   queue, and the dialog shows whether the school has them. **Call button done on 7 Dec:**
+   Emergency shows the school office number and "Call the school office". The tablet gets no
+   office number from the server yet, so a coordinator enters it in Field tools ("School office
+   phone"). Proposed to the backend: `settings.office_phone` in `GET /device/config`. A pinned
+   tablet cannot open the phone app, so the dialog then says to call from a phone; an AMAPI
+   policy should allowlist the dialer for Lock Task.
 4. **The privacy summary's points need sign-off.** These are: what we use, what we never do, who
    can see it, how long we keep it (bus locations 30 days, taps for the school year), and your
    choice. I wrote them from the developer notes. The retention periods in particular must match
@@ -34,7 +38,9 @@ to keep going, the choice is noted. Each one is easy to change.
    by default, taps 12 months; it also leaves out tap location, EELAM staff and the message
    providers). See `privacy-summary-check-2026-12-06.md`. Not approved.
 5. **The production API address.** Release builds point at the placeholder
-   `https://api.tototwende.example/` (set it with `-PapiBaseUrl=…`).
+   `https://api.tototwende.example/` (set it with `-PapiBaseUrl=…`). **Guard added on 7 Dec:**
+   a signed release now fails to build with the placeholder or a non-https address. The address
+   itself is still to be chosen.
 6. **Field tests from the chooser.** Added on 6 Dec after the field tests went missing: bus mode
    now needs enrolment first. The chooser has a link "Field tests (GPS, NFC, route), no setup
    needed". It opens the field tools without enrolment and stores no mode. **Done:** it shows only
@@ -88,6 +94,9 @@ to keep going, the choice is noted. Each one is easy to change.
   That module did not change tonight.
 - **Location switched on or off while the bus home is open** now shows straight away. A
   permission granted in Settings is picked up when the app is resumed.
+- **Fixed during the emulator run on 7 Dec (second round):** on a phone-sized screen the field
+  tools grid cut off tile titles; the grid now needs a tablet's height and smaller screens get a
+  scrolling list.
 - **Fixed during the emulator run on 7 Dec:** the card issue list clipped after one card, and the
   big result text overlapped itself on a phone-sized screen. The Field tools footer still said the
   coordinator PIN and movement lock were missing. All fixed.

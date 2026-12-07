@@ -30,6 +30,9 @@ The launcher icon is the green "smiling bus" (`logo/BRAND-GUIDE.md` §7); there 
   tablet shows only the last 4 characters of each card and keeps nothing.
 - **Reports during a trip:** Report delay, Breakdown and Emergency (press and hold 3 s) go to the
   school dashboard. With no network they wait in the queue and go first once it is back.
+- **School office phone** (in the field tools): set the school office number before the first
+  trip. Emergency shows it in large text with a "Call the school office" button. A pinned tablet,
+  or one without a SIM, cannot open the phone app: the handler calls the number from a phone.
 - Without enrolment or a server, the chooser's **Field tests (GPS, NFC, route), no setup needed**
   link opens the same tools. It stores no mode, and results upload later once the tablet is
   enrolled. The link shows in debug builds (`installDebug`) and in release builds made with

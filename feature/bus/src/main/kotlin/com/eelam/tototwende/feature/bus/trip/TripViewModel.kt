@@ -13,6 +13,7 @@ import com.eelam.tototwende.core.database.bus.SyncStatus
 import com.eelam.tototwende.core.model.AppInfo
 import com.eelam.tototwende.core.nfc.NfcReader
 import com.eelam.tototwende.feature.bus.session.BusSession
+import com.eelam.tototwende.feature.bus.sync.UploadSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,9 +69,15 @@ class TripViewModel @Inject constructor(
     private val tracker: LocationTracker,
     private val nfc: NfcReader,
     private val session: BusSession,
+    settings: UploadSettings,
     appInfo: AppInfo,
     demo: DemoMode,
 ) : ViewModel() {
+    /** Shown with Emergency. The demo shows a sample number until one is set. */
+    val officePhone: StateFlow<String?> = settings.officePhone
+        .map { it ?: DEMO_OFFICE_PHONE.takeIf { demo.isOn } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, settings.officePhone.value ?: DEMO_OFFICE_PHONE.takeIf { demo.isOn })
+
     /** Debug build or demo: "Simulate tap" is shown. */
     private val helpers = appInfo.debug || demo.isOn
     private val trip = trips.observeActive().stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -177,5 +184,8 @@ class TripViewModel @Inject constructor(
     private companion object {
         /** A hash no card has: shows the "unknown card" result. */
         const val UNKNOWN_HASH = "0000000000000000000000000000000000000000000000000000000000000000"
+
+        /** The demo school's office line (the same as the parent demo's). */
+        const val DEMO_OFFICE_PHONE = "+254 700 000 001"
     }
 }

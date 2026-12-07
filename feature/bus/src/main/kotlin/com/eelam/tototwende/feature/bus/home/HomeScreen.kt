@@ -18,6 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -106,8 +111,19 @@ fun HomeScreen(
             onBack = if (reviewCheck) ({ reviewCheck = false }) else onExit,
         )
     } else {
+        val officePhone by viewModel.officePhone.collectAsStateWithLifecycle()
+        var editOffice by rememberSaveable { mutableStateOf(false) }
+        if (editOffice) {
+            OfficePhoneDialog(
+                current = officePhone,
+                onSave = { viewModel.saveOfficePhone(it).also { ok -> if (ok) editOffice = false } },
+                onDismiss = { editOffice = false },
+            )
+        }
         FieldToolsMenu(
             state = state,
+            officePhone = officePhone,
+            onEditOffice = { editOffice = true },
             problemCount = problems.size,
             onOpenGpsTest = onOpenGpsTest,
             onOpenNfcTest = onOpenNfcTest,
@@ -306,6 +322,8 @@ private fun FixSteps(text: String) {
 @Composable
 private fun FieldToolsMenu(
     state: HomeUiState,
+    officePhone: String?,
+    onEditOffice: () -> Unit,
     problemCount: Int,
     onOpenGpsTest: () -> Unit,
     onOpenNfcTest: () -> Unit,
@@ -322,7 +340,8 @@ private fun FieldToolsMenu(
         },
     ) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val wide = maxWidth >= 640.dp
+            // The grid needs a tablet's height; a phone-sized screen gets a scrolling list.
+            val wide = maxWidth >= 640.dp && maxHeight >= 480.dp
             val tiles: List<@Composable (Modifier) -> Unit> = listOf(
                 { m ->
                     ToolTile(
@@ -386,6 +405,21 @@ private fun FieldToolsMenu(
                         modifier = m,
                     )
                 },
+                { m ->
+                    ToolTile(
+                        title = stringResource(R.string.office_tool_title),
+                        detail = stringResource(R.string.office_tool_detail),
+                        icon = DsR.drawable.ms_call,
+                        iconBackground = BrandColors.Error,
+                        onClick = onEditOffice,
+                        enabled = state.enrolled,
+                        footer = when {
+                            !state.enrolled -> stringResource(R.string.cards_tool_needs_enrol)
+                            else -> officePhone ?: stringResource(R.string.office_tool_not_set)
+                        },
+                        modifier = m,
+                    )
+                },
             )
             Column(
                 Modifier
@@ -407,6 +441,47 @@ private fun FieldToolsMenu(
         }
     }
 }
+
+/** Sets the school office number shown with Emergency. [onSave] answers false for a bad number. */
+@Composable
+private fun OfficePhoneDialog(current: String?, onSave: (String?) -> Boolean, onDismiss: () -> Unit) {
+    var value by rememberSaveable { mutableStateOf(current.orEmpty()) }
+    var invalid by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.office_tool_title)) },
+        text = {
+            // Scrolls: on a small screen the keyboard leaves little room under the field.
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (invalid) InlineNote(stringResource(R.string.office_dialog_invalid), StatusLevel.BAD)
+                Text(stringResource(R.string.office_dialog_body))
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = {
+                        value = it.take(PHONE_MAX)
+                        invalid = false
+                    },
+                    label = { Text(stringResource(R.string.office_dialog_label)) },
+                    singleLine = true,
+                    isError = invalid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { invalid = !onSave(value) }) { Text(stringResource(R.string.office_save)) }
+        },
+        dismissButton = {
+            Row {
+                if (current != null) TextButton(onClick = { onSave(null) }) { Text(stringResource(R.string.office_remove)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+    )
+}
+
+private const val PHONE_MAX = 20
 
 @Composable
 private fun MenuFooter(wide: Boolean, problemCount: Int, onOpenCheck: () -> Unit, onExit: () -> Unit) {

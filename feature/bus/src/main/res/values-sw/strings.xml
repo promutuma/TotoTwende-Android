@@ -524,4 +524,16 @@ Kipindi kinakaa wazi kwa dakika 10.</string>
     <string name="cards_read_none">Bado hakuna kadi.</string>
     <string name="cards_simulate">Iga kadi</string>
     <string name="cards_done">Imekamilika</string>
+    <!-- School office phone (field tools) and the Emergency call -->
+    <string name="office_tool_title">Simu ya ofisi ya shule</string>
+    <string name="office_tool_detail">Huonyeshwa pamoja na Dharura, ili msimamizi apige simu shuleni.</string>
+    <string name="office_tool_not_set">Bado haijawekwa</string>
+    <string name="office_dialog_body">Nambari ya ofisi ya shule ambayo msimamizi apige wakati wa dharura. Isiwe nambari ya dereva wala ya msimamizi mwenyewe. Inabaki kwenye kifaa hiki tu.</string>
+    <string name="office_dialog_label">Nambari ya simu</string>
+    <string name="office_dialog_invalid">Weka nambari ya simu, kwa mfano 0712 345 678.</string>
+    <string name="office_save">Hifadhi</string>
+    <string name="office_remove">Ondoa</string>
+    <string name="emergency_office_label">Ofisi ya shule</string>
+    <string name="emergency_call">Piga simu ofisi ya shule</string>
+    <string name="emergency_call_other_phone">Kifaa hiki hakiwezi kupiga simu. Piga nambari hii kutoka kwa simu.</string>
 </resources>

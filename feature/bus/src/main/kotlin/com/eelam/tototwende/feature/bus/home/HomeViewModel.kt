@@ -113,4 +113,14 @@ class HomeViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     fun refresh() = refresh.update { it + 1 }
+
+    /** The school office number shown with Emergency (field tools, coordinator only). */
+    val officePhone: StateFlow<String?> = uploadSettings.officePhone
+
+    /** False when [phone] is not a phone number; null or blank removes it. */
+    fun saveOfficePhone(phone: String?): Boolean {
+        if (!phone.isNullOrBlank() && !UploadSettings.isValidPhone(phone)) return false
+        uploadSettings.setOfficePhone(phone)
+        return true
+    }
 }

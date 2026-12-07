@@ -1,4 +1,4 @@
-# Proposal: two contract changes from the Android side
+# Proposal: contract changes from the Android side
 
 **For:** the backend team (`tototwende-web`) and the product owner.
 **From:** the Android app work, 6 December 2026.
@@ -109,6 +109,16 @@ Reuse the release-request model for field tools. Don't send any PIN hash to the 
   the dashboard. Ask the school office."
 - The field-tools sign-in becomes: pick your name (coordinators only), enter your PIN.
 - The PIN set on the tablet stays only in field-test builds, until the endpoint exists.
+
+---
+
+## 3. The school office number on the tablet (added 7 Dec 2026)
+
+Emergency on the tablet now tells the handler to call the school office and offers a call
+button. `GET /device/config` has no office number, so a coordinator types it into the tablet.
+**Proposal:** add `settings.office_phone` (E.164, the school office line from the school
+profile, the same value parents get as `school.office_phone`; never a driver or handler number,
+N10). The tablet would use it and drop the typed one. `settings` already allows new keys in v1.
 
 ---
 
