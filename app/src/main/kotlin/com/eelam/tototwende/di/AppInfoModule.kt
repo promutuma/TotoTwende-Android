@@ -17,5 +17,7 @@ object AppInfoModule {
         versionCode = BuildConfig.VERSION_CODE.toLong(),
         deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
         osVersion = Build.VERSION.RELEASE,
+        debug = BuildConfig.DEBUG,
+        apiBaseUrl = BuildConfig.API_BASE_URL,
     )
 }

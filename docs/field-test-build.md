@@ -1,8 +1,9 @@
 # Field-test build: build, install, configure
 
 For the field tests on routes, 4 to 29 Jan 2027 (developer notes `11-testing-qa.md` §3). This is
-the Phase 0 "field-test build" of `12-delivery-plan.md`: first-launch chooser stub plus the
-`feature/bus` field tools of `07-android-apps.md` §2.7.
+the Phase 0 "field-test build" of `12-delivery-plan.md`, the `feature/bus` field tools of
+`07-android-apps.md` §2.7. Since version 0.2.0 the same app also has full bus mode and parent mode
+(see the [README](../README.md)). The field tools now sit behind the coordinator PIN in bus mode.
 
 Back to the [repository README](../README.md).
 
@@ -14,14 +15,18 @@ The launcher icon is the green "smiling bus" (`logo/BRAND-GUIDE.md` §7); there 
 - Every start: the splash, then a short logo animation (tap to skip). The first start on a device
   also shows **"How TotoTwende works"** (three pages: the tap, what parents see, privacy); the
   chooser's button reopens it.
-- First launch: **"How will this device be used?"** (`07-android-apps.md` §1.2). Stub: parent mode
-  is not built; "School bus tablet" goes straight to the field tools (enrolment is only needed to
-  upload, see below); the choice is not stored, so the chooser shows on every cold start.
+- First launch: **"How will this device be used?"** (`07-android-apps.md` §1.2). "School bus
+  tablet" runs the device check and enrolment. The mode is stored once enrolment succeeds, and the
+  app opens in bus mode from then on.
 - Bus mode field tools: approved-device check, GPS accuracy test, NFC read test, route recording
   (marked stops, connectivity log, share of fixes under 5 m, battery result), saved results,
   **upload** and **export**. Every bus-mode screen shows the navy "BUS MODE" badge.
-- The field tools are open to anyone holding the tablet: the coordinator PIN of `07-android-apps.md`
-  §2.2 is not built yet.
+- The field tools open from **Field tools** on the bus home screen, after the coordinator PIN chosen
+  at enrolment (`07-android-apps.md` §2.2; stored on the tablet only, see the open questions).
+- Without enrolment or a server, the chooser's **Field tests (GPS, NFC, route), no setup needed**
+  link opens the same tools. It stores no mode, and results upload later once the tablet is
+  enrolled. The link shows in debug builds (`installDebug`) and in release builds made with
+  `-PfieldTools=true`; a normal release build hides it.
 
 ## Build
 
@@ -74,13 +79,16 @@ must be **enrolled** in a school first:
 1. In the school dashboard (Devices), a school admin creates an enrolment code for the tablet.
    For the field tests use a test school, never a real one. The code is 8 characters, works once
    and expires after 15 minutes.
-2. On the tablet: **Saved test results → Server settings**: the server address, the code and an
-   optional tablet name, then **Enrol tablet** (`POST /device/enrol`). The tablet keeps the device
-   token it gets back and shows its device ID.
+2. On the tablet: chooser → **School bus tablet** → device check → enrolment: the code, an optional
+   tablet name, the server address and a 6-digit coordinator PIN, then **Enrol this tablet**
+   (`POST /device/enrol`). The tablet keeps the device token in Keystore-backed storage, fetches
+   its config and rosters, and opens bus mode. A tablet enrolled with an older build can also
+   still enrol from **Field tools → Saved test results → Server settings**.
 
 Results then upload by themselves whenever there is a network (WorkManager, with retries);
 "Upload now" starts a run at once. If the school removes the tablet (the server answers
-`device_revoked`), the tablet drops its token and asks to be enrolled again; results stay on it.
+`device_revoked`), the tablet erases its trips, roster and token, goes back to the chooser and
+says why. Field-test results are in a separate database and stay on it.
 
 | Result | Endpoint | What is sent |
 |---|---|---|
@@ -131,17 +139,20 @@ The tap routine with handlers is observed and written up in the findings memo; t
 
 ## Known limits of this build
 
-- Not encrypted at rest: SQLCipher comes before any roster is stored (sprint S1). Use test cards and
+- The trip database (roster, taps, pings) is SQLCipher-encrypted, with the key in the Keystore. The
+  field-test results database is not encrypted (it holds no children's data). Use test cards and
   fake names only.
-- The device token is stored in app-private preferences (backup is off). Real bus mode keeps it in
-  Keystore-backed storage (`core/auth`), as the contract asks.
-- Enrolment is for uploads only: no roster, no handler PIN, no config fetch. No kiosk mode, no
-  coordinator PIN, no parent mode.
+- The device token is in Keystore-backed storage (`core/auth`). Tokens saved by older builds move
+  there on first start.
+- **Tablet lock.** A tablet enrolled in EELAM's Android Management API with TotoTwende allowlisted
+  for Lock Task locks without asking. Any other tablet asks to **pin the screen** each time the app
+  starts in bus mode; press "Got it". A pin can be undone by someone who knows the gesture. The
+  screen stays on during the whole trip. To make the tablet open TotoTwende after a restart without
+  a device policy: Diagnostics → **Choose the home app** → TotoTwende. A school wipe undoes it.
+  The AMAPI route has not been tried yet (it needs EELAM's managed enterprise).
 - The cell generation is the radio the modem is camped on (with 5G NSA, NR wins), which is close to
   but not always the data network. Route fixes recorded by builds before this one have no
   generation; their cellular samples are left out of the connectivity upload (they are in the export).
-- Design system is partly applied: brand colours and the launcher icon are in; the dark kiosk theme for
-  bus mode, Poppins headings and Material Symbols Rounded icons (`14-engineering-handbook.md` §9) are not.
 - Kiswahili strings are a draft and need review by a native speaker.
 - On the Android 17 emulator image, the app's own traffic to the PC (`10.0.2.2`) timed out while the
   same app UID could connect from the shell (the image also wrongly reported the app as

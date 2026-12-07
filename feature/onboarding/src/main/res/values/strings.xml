@@ -9,12 +9,11 @@
     <string name="chooser_bus">School bus tablet</string>
     <string name="chooser_bus_detail">For the bus handler, on a tablet that stays on the bus.</string>
     <string name="chooser_pick">Choose one, then press Continue.</string>
-    <string name="chooser_bus_next">Bus tablet next: tablet check, then the field tools.</string>
+    <string name="chooser_bus_next">Bus tablet next: tablet check, then enrol it with the code from the school.</string>
     <string name="chooser_parent_next">Parent next: sign in with your phone number.</string>
     <string name="chooser_continue">Continue</string>
-    <string name="chooser_field_test_note">Field-test version: only the bus tablet field tools are available.</string>
-    <string name="chooser_parent_unavailable">Parent mode is not in this field-test version.</string>
-    <string name="chooser_ok">OK</string>
+    <string name="chooser_field_tests">Field tests (GPS, NFC, route), no setup needed</string>
+    <string name="chooser_field_test_note">A parent phone can be switched later in Account. A bus tablet stays one until the school removes it.</string>
 
     <!-- Opening animation and "How TotoTwende works" -->
     <string name="intro_tagline">Kid, let\'s go!</string>
@@ -33,4 +32,18 @@
     <string name="how_private_title">Safe and private</string>
     <string name="how_private_body">No photos of children, ever. The position of the bus is shared only during a trip. Each family sees only its own children.</string>
     <string name="how_field_test_note">Field-test version: use test cards and made-up names only.</string>
+    <string name="chooser_demo">Try a demo with sample data</string>
+    <string name="demo_pick_title">Try TotoTwende</string>
+    <string name="demo_pick_body">The demo runs on sample data inside the app. Nothing is sent to a school, and no SMS is sent. Leave it at any time from the Demo bar at the top.</string>
+    <string name="demo_parent">As a parent</string>
+    <string name="demo_parent_body">Sign in, say yes to trip alerts, see today\'s trips and history.</string>
+    <string name="demo_bus">As a bus tablet</string>
+    <string name="demo_bus_body">Set up the tablet, start a trip, simulate card taps, end the trip.</string>
+    <string name="demo_cancel">Cancel</string>
+    <string name="demo_bar">Demo: sample data</string>
+    <string name="demo_leave">Leave demo</string>
+    <string name="demo_leave_title">Leave the demo?</string>
+    <string name="demo_leave_body">Everything the demo created on this device is erased, and the app goes back to the start.</string>
+    <string name="demo_leave_confirm">Leave demo</string>
+    <string name="demo_stay">Stay</string>
 </resources>

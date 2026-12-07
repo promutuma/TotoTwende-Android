@@ -149,8 +149,11 @@ data class ConnectivitySample(
 data class EnrolRequest(
     /** The 8-character code; single use, expires after 15 minutes. */
     val code: String,
-    /** Up to 60 characters, shown in the dashboard's device list. */
-    val label: String,
+    /**
+     * Up to 60 characters, shown in the dashboard's device list. Left out, the server uses
+     * the name the admin gave the code, then "Bus tablet".
+     */
+    val label: String? = null,
     /** Up to 100 characters. */
     val model: String,
     /** Up to 30 characters. */

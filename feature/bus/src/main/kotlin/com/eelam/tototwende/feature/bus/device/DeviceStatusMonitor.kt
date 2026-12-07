@@ -106,6 +106,9 @@ class DeviceStatusMonitor @Inject constructor(
         return CellSignal(level = strength.level, generation = generation, dbm = best?.validDbm())
     }
 
+    /** NFC present and switched on right now. */
+    fun nfcOn(): Boolean = android.nfc.NfcAdapter.getDefaultAdapter(context)?.isEnabled == true
+
     fun batteryNow(): BatteryState? =
         ContextCompat.registerReceiver(
             context,

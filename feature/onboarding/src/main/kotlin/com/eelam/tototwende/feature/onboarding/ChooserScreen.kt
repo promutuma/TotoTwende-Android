@@ -18,9 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,22 +54,30 @@ import com.eelam.tototwende.core.designsystem.R as DsR
 
 const val CHOOSER_ROUTE = "chooser"
 
-internal fun NavGraphBuilder.chooserScreen(onBusTablet: () -> Unit, onHowItWorks: () -> Unit) {
-    composable(CHOOSER_ROUTE) { ChooserScreen(onBusTablet = onBusTablet, onHowItWorks = onHowItWorks) }
+internal fun NavGraphBuilder.chooserScreen(
+    onParent: () -> Unit,
+    onBusTablet: () -> Unit,
+    onHowItWorks: () -> Unit,
+    onFieldTests: (() -> Unit)?,
+    onDemo: ((DemoKind) -> Unit)?,
+    notice: @Composable () -> Unit,
+) {
+    composable(CHOOSER_ROUTE) {
+        ChooserScreen(onParent = onParent, onBusTablet = onBusTablet, onHowItWorks = onHowItWorks, onFieldTests = onFieldTests, onDemo = onDemo)
+        notice()
+    }
 }
 
 private enum class DeviceUse { PARENT, BUS }
 
 /**
  * "How will this device be used?" (notes §07.1.2, mockup T0). Pick a card, then
- * Continue. Field-test stub: parent mode is not built yet, and bus mode goes to the
- * tablet check and field tools without enrolment (no server yet). The choice is not
- * stored, so this shows on every cold start.
+ * Continue. Nothing is stored here: the mode is written only after the parent's code is
+ * verified or the tablet's enrolment is accepted, so an abandoned setup lands back here.
  */
 @Composable
-fun ChooserScreen(onBusTablet: () -> Unit, onHowItWorks: () -> Unit) {
+fun ChooserScreen(onParent: () -> Unit, onBusTablet: () -> Unit, onHowItWorks: () -> Unit, onFieldTests: (() -> Unit)? = null, onDemo: ((DemoKind) -> Unit)? = null) {
     var selected by rememberSaveable { mutableStateOf<DeviceUse?>(null) }
-    var showParentNotice by rememberSaveable { mutableStateOf(false) }
 
     KioskScaffold(
         topBar = {
@@ -148,24 +154,40 @@ fun ChooserScreen(onBusTablet: () -> Unit, onHowItWorks: () -> Unit) {
                     onContinue = {
                         when (selected) {
                             DeviceUse.BUS -> onBusTablet()
-                            DeviceUse.PARENT -> showParentNotice = true
+                            DeviceUse.PARENT -> onParent()
                             null -> Unit
                         }
                     },
                 )
+                if (onFieldTests != null || onDemo != null) {
+                    Column {
+                        onDemo?.let { DemoLink(it) }
+                        onFieldTests?.let { FieldTestsLink(it) }
+                    }
+                }
             }
         }
     }
+}
 
-    if (showParentNotice) {
-        AlertDialog(
-            onDismissRequest = { showParentNotice = false },
-            title = { Text(stringResource(R.string.chooser_parent)) },
-            text = { Text(stringResource(R.string.chooser_parent_unavailable)) },
-            confirmButton = {
-                TextButton(onClick = { showParentNotice = false }) { Text(stringResource(R.string.chooser_ok)) }
-            },
-        )
+/**
+ * Field-test build: the GPS, NFC and route tests open straight from here, with no
+ * enrolment and no mode stored, as they did before bus mode needed a server. Remove
+ * this link before the pilot.
+ */
+@Composable
+private fun FieldTestsLink(onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        KioskIcon(DsR.drawable.ms_satellite_alt, tint = KioskTokens.Muted)
+        Text(stringResource(R.string.chooser_field_tests), fontSize = 15.sp, color = KioskTokens.Muted, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -258,11 +280,11 @@ private fun ModeCard(
 @Preview(widthDp = 1000, heightDp = 640)
 @Composable
 private fun ChooserTabletPreview() {
-    TotoTwendeKioskTheme { ChooserScreen(onBusTablet = {}, onHowItWorks = {}) }
+    TotoTwendeKioskTheme { ChooserScreen(onParent = {}, onBusTablet = {}, onHowItWorks = {}) }
 }
 
 @Preview(widthDp = 400, heightDp = 860)
 @Composable
 private fun ChooserPhonePreview() {
-    TotoTwendeKioskTheme { ChooserScreen(onBusTablet = {}, onHowItWorks = {}) }
+    TotoTwendeKioskTheme { ChooserScreen(onParent = {}, onBusTablet = {}, onHowItWorks = {}) }
 }

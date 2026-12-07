@@ -19,12 +19,32 @@
             android:name=".MainActivity"
             android:exported="true"
             android:theme="@style/Theme.TotoTwende.Starting"
+            android:launchMode="singleTask"
+            android:lockTaskMode="if_whitelisted"
             android:windowSoftInputMode="adjustResize">
+            <!-- singleTask: as the bus tablet's home app (below), Home brings this task back
+                 instead of stacking a second copy. if_whitelisted: a tablet whose device
+                 policy allowlists TotoTwende enters Lock Task by itself (notes 07 §2.1). -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Bus mode only: lets a bus tablet without a device policy make TotoTwende its home
+             app, so it opens again after a reboot. Disabled until bus mode starts, and again
+             when it ends (BusKiosk.setHomeAliasEnabled), so parent phones never see it. -->
+        <activity-alias
+            android:name=".BusHomeAlias"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- WorkManager is started by TotoTwendeApplication (Configuration.Provider) so
              Hilt can inject workers; remove the default initializer. -->

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Debug builds only: lets a lab tablet make this build its device owner
+         (adb shell dpm set-device-owner <applicationId>/com.eelam.tototwende.feature.bus.kiosk.LabDeviceAdminReceiver)
+         to try real Lock Task. Production tablets use EELAM's Android Management API policy
+         instead (notes 07 §2.1). Never in release builds. -->
+    <application>
+        <receiver
+            android:name="com.eelam.tototwende.feature.bus.kiosk.LabDeviceAdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/lab_device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

@@ -17,4 +17,8 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     api(libs.kotlinx.coroutines.core)
+    // Bus-mode database: SQLCipher, passphrase in the Keystore-backed bus store.
+    implementation(projects.core.auth)
+    implementation(libs.sqlcipher.android)
+    implementation(libs.androidx.sqlite)
 }

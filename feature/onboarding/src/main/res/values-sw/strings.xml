@@ -9,12 +9,11 @@
     <string name="chooser_bus">Kompyuta kibao ya basi la shule</string>
     <string name="chooser_bus_detail">Kwa msimamizi wa basi, kwenye kompyuta kibao inayobaki ndani ya basi.</string>
     <string name="chooser_pick">Chagua moja, kisha bonyeza Endelea.</string>
-    <string name="chooser_bus_next">Kompyuta kibao ya basi: kwanza ukaguzi wa kifaa, kisha zana za majaribio.</string>
+    <string name="chooser_bus_next">Kompyuta kibao ya basi: kwanza ukaguzi wa kifaa, kisha isajili kwa msimbo kutoka shuleni.</string>
     <string name="chooser_parent_next">Mzazi: kisha ingia kwa namba yako ya simu.</string>
     <string name="chooser_continue">Endelea</string>
-    <string name="chooser_field_test_note">Toleo la majaribio: zana za majaribio za kompyuta kibao ya basi pekee zinapatikana.</string>
-    <string name="chooser_parent_unavailable">Hali ya mzazi haipo kwenye toleo hili la majaribio.</string>
-    <string name="chooser_ok">Sawa</string>
+    <string name="chooser_field_tests">Majaribio ya uwanjani (GPS, NFC, njia), bila kusajili</string>
+    <string name="chooser_field_test_note">Simu ya mzazi inaweza kubadilishwa baadaye kwenye Akaunti. Kifaa cha basi kinabaki hivyo hadi shule ikiondoe.</string>
 
     <!-- Opening animation and "How TotoTwende works" -->
     <string name="intro_tagline">Mtoto, twende!</string>
@@ -33,4 +32,18 @@
     <string name="how_private_title">Salama na faragha</string>
     <string name="how_private_body">Hakuna picha za watoto, kamwe. Mahali basi lilipo huonyeshwa wakati wa safari pekee. Kila familia huona watoto wake tu.</string>
     <string name="how_field_test_note">Toleo la majaribio: tumia kadi za majaribio na majina ya kubuni pekee.</string>
+    <string name="chooser_demo">Jaribu onyesho kwa data ya mfano</string>
+    <string name="demo_pick_title">Jaribu TotoTwende</string>
+    <string name="demo_pick_body">Onyesho linatumia data ya mfano ndani ya programu. Hakuna kinachotumwa shuleni, na hakuna SMS inayotumwa. Liache wakati wowote kwenye upau wa Onyesho juu.</string>
+    <string name="demo_parent">Kama mzazi</string>
+    <string name="demo_parent_body">Ingia, kubali arifa za safari, ona safari za leo na historia.</string>
+    <string name="demo_bus">Kama kifaa cha basi</string>
+    <string name="demo_bus_body">Sajili kifaa, anza safari, iga kugusa kadi, maliza safari.</string>
+    <string name="demo_cancel">Ghairi</string>
+    <string name="demo_bar">Onyesho: data ya mfano</string>
+    <string name="demo_leave">Acha onyesho</string>
+    <string name="demo_leave_title">Uache onyesho?</string>
+    <string name="demo_leave_body">Kila kitu ambacho onyesho liliunda kwenye kifaa hiki kinafutwa, na programu inarudi mwanzo.</string>
+    <string name="demo_leave_confirm">Acha onyesho</string>
+    <string name="demo_stay">Baki</string>
 </resources>

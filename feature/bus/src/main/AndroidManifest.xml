@@ -18,7 +18,22 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Kiosk diagnostics: see which app is the tablet's home app (Android 11+ hides other
+         launchers otherwise, and TotoTwende would always look like the default). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
     <application>
+        <!-- "Trip in progress": bus position during a trip (notes 07 §2.5). -->
+        <service
+            android:name=".trip.TripService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
         <service
             android:name=".route.RouteRecorderService"
             android:exported="false"

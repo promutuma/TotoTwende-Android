@@ -13,7 +13,26 @@ android {
     defaultConfig {
         applicationId = TotoTwendeApp.APPLICATION_ID
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.2.0"
+        // Production host is not chosen yet (hosting, decision 6). Override with
+        // -PapiBaseUrl=https://staging.example/ for a staging build.
+        buildConfigField("String", "API_BASE_URL", "\"${providers.gradleProperty("apiBaseUrl").getOrElse("https://api.tototwende.example/")}\"")
+        // The chooser's "Field tests" link (no enrolment). Off in release builds, so a pilot
+        // parent never sees it; a field-test release build passes -PfieldTools=true.
+        buildConfigField("boolean", "FIELD_TOOLS_LINK", providers.gradleProperty("fieldTools").getOrElse("false"))
+        // The chooser's "Try a demo" link (sample data inside the app). Off in release builds;
+        // a build for showing schools and funders passes -Pdemo=true.
+        buildConfigField("boolean", "DEMO_LINK", providers.gradleProperty("demo").getOrElse("false"))
+    }
+
+    buildTypes {
+        getByName("debug") {
+            // The Android emulator reaches the developer's machine at 10.0.2.2
+            // (web-engine: `laravel dev` serves http://127.0.0.1:8000).
+            buildConfigField("String", "API_BASE_URL", "\"${providers.gradleProperty("apiBaseUrl").getOrElse("http://10.0.2.2:8000/")}\"")
+            buildConfigField("boolean", "FIELD_TOOLS_LINK", "true")
+            buildConfigField("boolean", "DEMO_LINK", "true")
+        }
     }
 
     buildFeatures {
@@ -47,6 +66,9 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.feature.onboarding)
     implementation(projects.feature.bus)
+    implementation(projects.feature.parent)
+    implementation(projects.core.mode)
+    implementation(projects.core.network)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

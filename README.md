@@ -32,42 +32,66 @@ Docs in this repository:
 | [contracts/README.md](contracts/README.md) | The pinned API contract, what the drift test checks, how to move the pin |
 | [docs/field-test-build.md](docs/field-test-build.md) | Build, sign, install, enrol and configure the field-test build; what is uploaded where; what the export contains; known limits |
 
-## Current state: field-test build (Phase 0)
+## Current state: both modes built (version 0.2.0, not yet run against the real backend)
 
-Built for the field tests starting **4 Jan 2027**: "chooser stub + `feature/bus` field tools"
-(`12-delivery-plan.md` Phase 0).
+On top of the Phase 0 field-test build, both modes now work end to end against
+[tools/mock_backend.py](tools/mock_backend.py), a contract-shaped mock. They have **not** been run
+against `tototwende-web` yet: its local server did not build on 6 Dec 2026.
 
 **Done**
 
-- Opening: system splash (Splash Screen API), then a short animation of the logo (the smiling
-  bus pops in, its tap waves light up, the name slides in; skippable, off when Android animations
-  are off), then "How TotoTwende works" (three animated pages, first launch only, reopenable
-  from the chooser).
-- First-launch chooser (stub: parent mode not built, no enrolment, the choice is not stored).
-- Bus mode: approved-device check (including Android 10 or later) and the "BUS MODE" badge.
-- GPS accuracy test: p50/p95 of reported accuracy, CEP50/CEP95 against a surveyed point.
-- NFC read test: UID, read time, random-UID detection.
-- Route recording: 1 Hz fixes, Mark stop, Douglas-Peucker at 5 m, connectivity log, share of fixes
-  under 5 m, battery result; survives screen off and recovers after a crash.
-- Enrolment with a one-time code from the school dashboard (`POST /device/enrol`), for uploads.
-- Upload with WorkManager and retries, in the `tototwende-web` contract (`api-v1.yaml`):
-  `/device/gps-tests`, `/device/route-recordings`, and `/device/field-logs` for route connectivity
-  (network generation and dBm) and NFC reads.
-- Export: one zip (JSON + CSV) through the share sheet.
-- Brand colours (handbook §9.3) and the green "smiling bus" launcher icon.
-- English and Kiswahili strings (Kiswahili is a draft).
+- **Mode router** (`core/mode`, DataStore). The splash stays up until the stored mode is read. Then
+  the intro plays, and the app opens parent mode, bus mode or the chooser. The mode is written only
+  when the parent's SMS code is verified or the tablet's enrolment is accepted (notes 07 §1.2).
+- **Secure storage** (`core/auth`): AES-GCM under Android Keystore keys, one store per mode. It
+  holds the device token, the database passphrase and the parent refresh token.
+- **Bus mode**
+  - Setup: device check, then the enrolment code and a local coordinator PIN.
+  - Before the trip: route and handler tiles, the handler's 6-digit PIN, and status pills (GPS
+    accuracy, NFC, network, battery, queue).
+  - The trip: big tap results, counters, next stop, manifest, manual marks (when the school allows
+    them and the bus is stopped), delay and breakdown reports, emergency (press and hold), and the
+    end-of-trip seat check with the children still on board listed.
+  - Offline first: SQLCipher Room database and an ordered upload queue per trip (start, taps,
+    pings, end) on WorkManager.
+  - A foreground location service during trips, heartbeats, and a roster refresh every 5 minutes.
+  - Revocation wipe: back to the chooser, with a notice. It also stops a running trip's
+    location service.
+  - **Tablet lock** (notes 07 §2.1.3): Lock Task when the school's device policy (Android
+    Management API) allowlists TotoTwende, screen pinning otherwise. The screen stays on for the
+    whole trip. A tablet without a device policy can make TotoTwende its home app, so it opens
+    again after a reboot. Diagnostics shows the lock and restart status.
+  - The field tools sit behind the coordinator PIN. "Simulate tap" is in debug builds and the demo
+    only.
+- **Demo mode:** "Try a demo with sample data" on the chooser runs parent or bus mode on sample
+  data answered inside the app (`core/network/demo/DemoServer.kt`). No server, PC or SMS is needed.
+  An amber Demo bar stays at the top. "Leave demo" erases everything the demo created. The link
+  shows in debug builds, and in release builds made with `-Pdemo=true`.
+- **Parent mode**
+  - Phone number, then the SMS code (re-verification each term).
+  - Privacy notice, then consent for each child.
+  - Home: one card per child, with "No tap recorded" and never "absent". The last known list is
+    shown offline. Pull to refresh.
+  - History: 30 days, with manual and late taps labelled. Consent can be withdrawn there.
+  - Account: notification preferences, language, the school office line, privacy, sign out (this
+    phone or every phone), and "Use this device as a school bus tablet".
+- **API:** 23 endpoints. `ContractDriftTest` checks verbs, paths, parameters, bodies, responses,
+  enums and limits against the pinned contract.
+- **Release builds:** R8 rules in `core/network/consumer-rules.pro`. Without them every release
+  call failed as "offline".
 
 **Not yet**
 
-- Parent mode (`feature/parent`), enrolment, storing the mode (`core/mode`, DataStore).
-- Kiosk (Lock Task), handler PIN, coordinator PIN in front of the field tools.
-- Trips, taps, pings, roster, the offline trip queue; card issue mode (`POST /device/card-reads`).
-- Keystore-backed storage for the device token (`core/auth`); config fetch, revocation wipe.
-- SQLCipher: must be on before any roster is stored (sprint S1).
-- Design system: dark kiosk theme for bus mode, Poppins headings, Material Symbols Rounded icons
-  (handbook §9.1 to §9.3).
-- Debug-only "Simulate tap" and "Mock route" (handbook §6).
-- Native-speaker review of the Kiswahili; ktlint, detekt, Robolectric tests.
+- Push notifications (FCM: no `google-services.json` yet). The live bus map (`/live` is planned for
+  S3 in the contract).
+- Delay, breakdown and emergency reports are stored on the tablet only. The endpoint is planned for
+  S3, so the screens say the school is not alerted automatically yet.
+- Card issue mode (`POST /device/card-reads`), SMS Retriever autofill. The tablet lock still has to
+  be tried with EELAM's Android Management API policy on a real tablet (only screen pinning and
+  a lab device owner were tried, on the emulator).
+- Native-speaker review of the Kiswahili. ktlint, detekt, Robolectric and Compose UI tests.
+
+Open questions for the lead: [docs/open-questions-2026-12-06.md](docs/open-questions-2026-12-06.md).
 
 ## Modules
 
@@ -76,14 +100,18 @@ Layout follows `07-android-apps.md` §1.1. Modules not listed are not created ye
 ```
 app/                  com.eelam.tototwende: application, mode router, DI root, launcher icon
 feature/onboarding/   intro animation, "How TotoTwende works", "How will this device be used?" chooser
-feature/bus/          bus mode: device check, field tools, upload, export
+feature/bus/          bus mode: setup, trips, taps, offline queue and sync, field tools, export
+feature/parent/       parent mode: sign-in, privacy and consent, home, history, account
 core/model/           pure Kotlin: GPS, NFC, route shape, battery maths (unit-tested)
-core/network/         device API client: enrol and field-test uploads (Retrofit, OkHttp, kotlinx.serialization)
-core/database/        Room (schemas exported to core/database/schemas)
+core/network/         API client for device and parent endpoints (Retrofit, OkHttp, kotlinx.serialization)
+core/database/        Room: field-test results, and the SQLCipher bus database (schemas in core/database/schemas)
+core/auth/            Keystore-backed secure storage (device token, database passphrase, parent refresh token)
+core/mode/            the stored app mode (DataStore)
 core/location/        fused location wrapper
 core/nfc/             NFC reader mode wrapper
 core/designsystem/    Compose theme, brand colours, large-touch components, logo layers (tools/split_dark_logo.py)
 build-logic/          convention plugins: application ID, SDK levels, no-camera guard (N1)
+tools/mock_backend.py dev-only mock of the device and parent API, for emulator demos
 ```
 
 Rules (`07-android-apps.md` §1.1): `feature/parent` and `feature/bus` never depend on each other;
@@ -107,6 +135,37 @@ features depend only on `core/*`; the application ID is set only in `build-logic
   to pick one.
 
 Signing, installing on test tablets and server settings: [docs/field-test-build.md](docs/field-test-build.md).
+
+### Show TotoTwende without any server (demo)
+
+On the chooser, press **Try a demo with sample data**, then **As a parent** or **As a bus tablet**.
+Everything is filled in or shown on screen: phone `0712 345 678`, code `123456`, enrolment code
+`DEMO2026`, handler and coordinator PIN `123456`. On the trip screen, "Simulate a card tap" stands
+in for a card. For a build to hand to schools or funders:
+`./gradlew assembleRelease -Pdemo=true` (the release build otherwise has no demo link).
+
+### Try both modes on the emulator against the mock backend
+
+```
+python tools/mock_backend.py              # 127.0.0.1:8090, prints the SMS codes
+adb reverse tcp:8090 tcp:8090             # so the emulator reaches it as localhost
+./gradlew installDebug
+```
+
+Put `http://localhost:8090/` in the server field: on the parent sign-in screen (debug builds only),
+or in bus setup. On the Android 17 emulator image the app's own traffic to `10.0.2.2` times out
+(see [docs/field-test-build.md](docs/field-test-build.md)), which is why `adb reverse` is used.
+
+- Parent: phone `0712 345 678`, code `123456`.
+- Bus: any 8-character enrolment code (for example `DEMO2026`), handler PIN `123456`, then use
+  "Simulate tap" on the trip screen.
+- `curl localhost:8090/mock/revoke` shows the revocation wipe on the tablet's next call.
+  `/mock/unrevoke` undoes it.
+- **Tablet lock on a lab tablet or emulator:** a debug build can be made device owner with
+  `adb shell dpm set-device-owner <applicationId>/com.eelam.tototwende.feature.bus.kiosk.LabDeviceAdminReceiver`.
+  It then locks without asking. This works only on a device with no accounts. A school wipe (or
+  `/mock/revoke`) ends device ownership again. Production tablets use the AMAPI policy instead
+  (`07-android-apps.md` §2.1).
 
 ## Conventions
 

@@ -16,10 +16,13 @@ dependencies {
     implementation(projects.core.database)
     implementation(projects.core.nfc)
     implementation(projects.core.network)
+    implementation(projects.core.auth)
+    implementation(projects.core.mode)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.hilt.navigation.compose)

@@ -1,6 +1,7 @@
 package com.eelam.tototwende.feature.onboarding
 
 import android.content.Context
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import androidx.navigation.NavController
@@ -17,7 +18,7 @@ private const val ARG_FIRST_RUN = "firstRun"
 
 /**
  * Whether "How TotoTwende works" was seen on this device. Plain preferences: one flag,
- * nothing personal. Kept when the field-test chooser shows again on the next cold start.
+ * nothing personal. Kept across sign-outs and tablet wipes.
  */
 internal class OnboardingPrefs(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("onboarding", Context.MODE_PRIVATE)
@@ -32,17 +33,30 @@ internal class OnboardingPrefs(context: Context) {
 }
 
 /**
+ * [resumeRoute] is the stored mode's graph (parent or bus), or null when no mode is set.
  * First launch: intro → "How TotoTwende works" (first time only) → chooser. Neither the
  * intro nor the first-run pages stay on the back stack, so Back from the chooser leaves
  * the app. From the chooser the pages open again with a back arrow.
  */
-fun NavGraphBuilder.onboardingGraph(nav: NavController, onBusTablet: () -> Unit) {
+fun NavGraphBuilder.onboardingGraph(
+    nav: NavController,
+    resumeRoute: () -> String?,
+    onParent: () -> Unit,
+    onBusTablet: () -> Unit,
+    /** Null hides the chooser's field-tests link (pilot and production builds). */
+    onFieldTests: (() -> Unit)? = null,
+    /** Null hides the chooser's demo link. */
+    onDemo: ((DemoKind) -> Unit)? = null,
+    chooserNotice: @Composable () -> Unit = {},
+) {
     composable(INTRO_ROUTE) {
         val context = LocalContext.current
         IntroScreen(
             onFinished = {
                 val firstRun = !OnboardingPrefs(context).howItWorksSeen
-                nav.navigate(if (firstRun) "$HOW_IT_WORKS?$ARG_FIRST_RUN=true" else CHOOSER_ROUTE) {
+                val target = resumeRoute()
+                    ?: if (firstRun) "$HOW_IT_WORKS?$ARG_FIRST_RUN=true" else CHOOSER_ROUTE
+                nav.navigate(target) {
                     popUpTo(INTRO_ROUTE) { inclusive = true }
                     launchSingleTop = true
                 }
@@ -70,5 +84,5 @@ fun NavGraphBuilder.onboardingGraph(nav: NavController, onBusTablet: () -> Unit)
             onBack = if (firstRun) null else ({ nav.popBackStack() }),
         )
     }
-    chooserScreen(onBusTablet = onBusTablet, onHowItWorks = { nav.navigate(HOW_IT_WORKS) { launchSingleTop = true } })
+    chooserScreen(onParent = onParent, onBusTablet = onBusTablet, notice = chooserNotice, onFieldTests = onFieldTests, onDemo = onDemo, onHowItWorks = { nav.navigate(HOW_IT_WORKS) { launchSingleTop = true } })
 }

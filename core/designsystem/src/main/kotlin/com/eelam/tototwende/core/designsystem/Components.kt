@@ -598,19 +598,29 @@ fun CountTile(
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    BoxWithConstraints(
         modifier
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0x14FFFFFF))
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        KioskIcon(icon, size = 32.dp, tint = Color(0xD9FFFFFF))
-        Column {
+        val number: @Composable () -> Unit = {
             Text(value, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 34.sp)
-            Text(label, fontSize = 13.sp, color = KioskTokens.Muted)
+            Text(label, fontSize = 13.sp, color = KioskTokens.Muted, maxLines = 2)
+        }
+        // Narrow tiles (three across on a small screen) stack the icon above the number so
+        // the label keeps whole words.
+        if (maxWidth < 150.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                KioskIcon(icon, size = 24.dp, tint = Color(0xD9FFFFFF))
+                number()
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                KioskIcon(icon, size = 32.dp, tint = Color(0xD9FFFFFF))
+                Column { number() }
+            }
         }
     }
 }

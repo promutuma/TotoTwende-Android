@@ -2,6 +2,7 @@ package com.eelam.tototwende.feature.bus.sync
 
 import android.content.Context
 import androidx.core.content.edit
+import com.eelam.tototwende.core.auth.SecureStores
 import com.eelam.tototwende.core.network.EnrolResponse
 import com.eelam.tototwende.core.network.UploadTarget
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -27,14 +28,21 @@ data class UploadReport(
 data class Enrolment(val baseUrl: String, val deviceId: String, val tenantId: String, val atEpochMillis: Long)
 
 /**
- * Server address and the device token from enrolment, plus the last run's report.
- * Field-test build only: plain app-private preferences (backup is off). Real bus mode
- * keeps its device token in core/auth (Keystore-backed), and gets the server address
- * from the build, not from a text field.
+ * This tablet's enrolment: server address, device and school ids (plain app-private
+ * preferences, backup off) and the device token (Keystore-backed [SecureStores.bus],
+ * notes 07 §2.1), plus the last field-test upload report.
  */
 @Singleton
-class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
+class UploadSettings @Inject constructor(@ApplicationContext context: Context, private val stores: SecureStores) {
     private val prefs = context.getSharedPreferences("field_test_upload", Context.MODE_PRIVATE)
+
+    init {
+        // Builds before 6 Dec 2026 kept the token in plain preferences: move it.
+        prefs.getString(KEY_TOKEN, null)?.let { old ->
+            stores.bus.putString(KEY_TOKEN, old)
+            prefs.edit { remove(KEY_TOKEN) }
+        }
+    }
 
     private val _target = MutableStateFlow(readTarget())
     val target: StateFlow<UploadTarget?> = _target.asStateFlow()
@@ -49,9 +57,9 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
     val lastBaseUrl: String get() = prefs.getString(KEY_URL, null).orEmpty()
 
     fun saveEnrolment(baseUrl: String, response: EnrolResponse) {
+        stores.bus.putString(KEY_TOKEN, response.token)
         prefs.edit {
             putString(KEY_URL, baseUrl.trim())
-            putString(KEY_TOKEN, response.token)
             putString(KEY_DEVICE_ID, response.deviceId)
             putString(KEY_TENANT_ID, response.tenantId)
             putLong(KEY_ENROLLED_AT, System.currentTimeMillis())
@@ -61,8 +69,8 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
 
     /** After a device_revoked answer: the token is dead; keep the address for re-enrolling. */
     fun forgetToken() {
+        stores.bus.remove(KEY_TOKEN)
         prefs.edit {
-            remove(KEY_TOKEN)
             remove(KEY_DEVICE_ID)
             remove(KEY_TENANT_ID)
             remove(KEY_ENROLLED_AT)
@@ -81,6 +89,17 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
         _lastReport.value = report
     }
 
+    /** Wipe (notes 07 §2.8): everything but the server address typed last. */
+    fun clearAll() {
+        val url = lastBaseUrl
+        prefs.edit {
+            clear()
+            if (url.isNotBlank()) putString(KEY_URL, url)
+        }
+        refresh()
+        _lastReport.value = null
+    }
+
     private fun refresh() {
         _target.value = readTarget()
         _enrolment.value = readEnrolment()
@@ -89,7 +108,7 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
     /** Only an enrolled token counts: a token typed in by an older build has no device ID. */
     private fun readTarget(): UploadTarget? {
         val url = prefs.getString(KEY_URL, null).orEmpty()
-        val token = prefs.getString(KEY_TOKEN, null).orEmpty()
+        val token = stores.bus.getString(KEY_TOKEN).orEmpty()
         val enrolled = !prefs.getString(KEY_DEVICE_ID, null).isNullOrBlank()
         return if (url.isBlank() || token.isBlank() || !enrolled) null else UploadTarget(url, token)
     }
@@ -98,7 +117,7 @@ class UploadSettings @Inject constructor(@ApplicationContext context: Context) {
         val url = prefs.getString(KEY_URL, null) ?: return null
         val deviceId = prefs.getString(KEY_DEVICE_ID, null) ?: return null
         val tenantId = prefs.getString(KEY_TENANT_ID, null) ?: return null
-        if (prefs.getString(KEY_TOKEN, null).isNullOrBlank()) return null
+        if (stores.bus.getString(KEY_TOKEN).isNullOrBlank()) return null
         return Enrolment(url, deviceId, tenantId, prefs.getLong(KEY_ENROLLED_AT, 0))
     }
 
