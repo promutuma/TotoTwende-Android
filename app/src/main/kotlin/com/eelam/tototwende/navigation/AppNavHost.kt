@@ -89,60 +89,62 @@ fun AppNavHost(
     }
 
     Column(Modifier.fillMaxSize()) {
-    if (demoOn) {
-        DemoBar(onLeave = {
-            scope.launch {
-                demo.leave()
-                nav.toChooser()
-            }
-        })
-    }
-    NavHost(
-        navController = nav,
-        startDestination = INTRO_ROUTE,
-        // Under the demo bar the status bar is already taken: screens must not pad for it again.
-        modifier = Modifier
-            .weight(1f)
-            .then(if (demoOn) Modifier.consumeWindowInsets(WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)) else Modifier),
-    ) {
-        onboardingGraph(
-            nav,
-            resumeRoute = {
-                when (startMode) {
-                    AppMode.PARENT -> PARENT_GRAPH_ROUTE
-                    AppMode.BUS -> BUS_GRAPH_ROUTE
-                    AppMode.UNSET -> null
+        if (demoOn) {
+            DemoBar(onLeave = {
+                scope.launch {
+                    demo.leave()
+                    nav.toChooser()
                 }
-            },
-            onParent = { nav.navigate(PARENT_SIGNIN_ROUTE) { launchSingleTop = true } },
-            onBusTablet = { nav.navigate(BUS_SETUP_ROUTE) { launchSingleTop = true } },
-            // Field-test builds only (debug, or release with -PfieldTools=true).
-            onDemo = if (BuildConfig.DEMO_LINK) ({ kind ->
-                demo.start()
-                when (kind) {
-                    DemoKind.PARENT -> nav.navigate(PARENT_SIGNIN_ROUTE) { launchSingleTop = true }
-                    DemoKind.BUS -> nav.navigate(BUS_SETUP_ROUTE) { launchSingleTop = true }
-                }
-            }) else null,
-            onFieldTests = if (BuildConfig.FIELD_TOOLS_LINK) ({ nav.navigate(BUS_FIELD_TOOLS_ROUTE) { launchSingleTop = true } }) else null,
-            chooserNotice = {
-                val revoked by busRevoked.collectAsState()
-                if (revoked) BusRevokedDialog(onDismiss = onRevokedSeen)
-            },
-        )
-        busSetup(nav, onEnrolled = {
-            nav.navigate(BUS_GRAPH_ROUTE) { popUpTo(0) { inclusive = true } }
-        })
-        busGraph(nav)
-        parentGraph(
-            nav,
-            onLeft = { nav.toChooser() },
-            onBusTablet = {
-                nav.toChooser()
-                nav.navigate(BUS_SETUP_ROUTE)
-            },
-        )
-    }
+            })
+        }
+        NavHost(
+            navController = nav,
+            startDestination = INTRO_ROUTE,
+            // Under the demo bar the status bar is already taken: screens must not pad for it again.
+            modifier = Modifier
+                .weight(1f)
+                .then(if (demoOn) Modifier.consumeWindowInsets(DemoBarInsets) else Modifier),
+        ) {
+            onboardingGraph(
+                nav,
+                resumeRoute = {
+                    when (startMode) {
+                        AppMode.PARENT -> PARENT_GRAPH_ROUTE
+                        AppMode.BUS -> BUS_GRAPH_ROUTE
+                        AppMode.UNSET -> null
+                    }
+                },
+                onParent = { nav.navigate(PARENT_SIGNIN_ROUTE) { launchSingleTop = true } },
+                onBusTablet = { nav.navigate(BUS_SETUP_ROUTE) { launchSingleTop = true } },
+                // Field-test builds only (debug, or release with -PfieldTools=true).
+                onDemo = if (BuildConfig.DEMO_LINK) (
+                    { kind ->
+                        demo.start()
+                        when (kind) {
+                            DemoKind.PARENT -> nav.navigate(PARENT_SIGNIN_ROUTE) { launchSingleTop = true }
+                            DemoKind.BUS -> nav.navigate(BUS_SETUP_ROUTE) { launchSingleTop = true }
+                        }
+                    }
+                    ) else null,
+                onFieldTests = if (BuildConfig.FIELD_TOOLS_LINK) ({ nav.navigate(BUS_FIELD_TOOLS_ROUTE) { launchSingleTop = true } }) else null,
+                chooserNotice = {
+                    val revoked by busRevoked.collectAsState()
+                    if (revoked) BusRevokedDialog(onDismiss = onRevokedSeen)
+                },
+            )
+            busSetup(nav, onEnrolled = {
+                nav.navigate(BUS_GRAPH_ROUTE) { popUpTo(0) { inclusive = true } }
+            })
+            busGraph(nav)
+            parentGraph(
+                nav,
+                onLeft = { nav.toChooser() },
+                onBusTablet = {
+                    nav.toChooser()
+                    nav.navigate(BUS_SETUP_ROUTE)
+                },
+            )
+        }
     }
 }
 
@@ -150,3 +152,7 @@ private fun NavController.toChooser() = navigate(CHOOSER_ROUTE) {
     popUpTo(0) { inclusive = true }
     launchSingleTop = true
 }
+
+/** The insets the Demo bar already pads for: the screens below must not pad for them again. */
+private val DemoBarInsets: WindowInsets
+    @Composable get() = WindowInsets.statusBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)

@@ -14,6 +14,9 @@ import com.eelam.tototwende.feature.bus.device.DeviceStatusMonitor
 import com.eelam.tototwende.feature.bus.device.NetworkKind
 import com.eelam.tototwende.feature.bus.route.RecorderState
 import com.eelam.tototwende.feature.bus.route.RouteRecorder
+import com.eelam.tototwende.feature.bus.sync.UploadSettings
+import com.eelam.tototwende.core.mode.DemoMode
+import com.eelam.tototwende.core.model.AppInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -47,6 +50,10 @@ data class HomeUiState(
     val pendingUploads: Int = 0,
     /** Route name while a route recording runs in the background. */
     val recordingRoute: String? = null,
+    /** Enrolled in a school: card issue needs the school's server. */
+    val enrolled: Boolean = false,
+    /** Debug build or demo: tools that need NFC stay open without it. */
+    val helpers: Boolean = false,
 )
 
 private data class Environment(val permission: Boolean, val locationOn: Boolean, val check: DeviceCheck)
@@ -61,7 +68,11 @@ class HomeViewModel @Inject constructor(
     nfcTestDao: NfcTestDao,
     routeRecordingDao: RouteRecordingDao,
     routeRecorder: RouteRecorder,
+    private val uploadSettings: UploadSettings,
+    appInfo: AppInfo,
+    demo: DemoMode,
 ) : ViewModel() {
+    private val helpers = appInfo.debug || demo.isOn
 
     /** Bumped on resume and after permission prompts: settings may have changed meanwhile. */
     private val refresh = MutableStateFlow(0)
@@ -98,7 +109,7 @@ class HomeViewModel @Inject constructor(
             routeRecordingDao.observePendingCount(),
         ) { g, n, r -> g + n + r },
     ) { (gps, check, recordingRoute), nfc, network, battery, pending ->
-        HomeUiState(gps, nfc, network, battery, check, pending, recordingRoute)
+        HomeUiState(gps, nfc, network, battery, check, pending, recordingRoute, uploadSettings.target.value != null, helpers)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     fun refresh() = refresh.update { it + 1 }

@@ -217,12 +217,18 @@ class TripRepository @Inject constructor(
         PriorTap(it.studentId, TapKind.of(it.kind), LocalResult.of(it.localResult) ?: LocalResult.UNKNOWN_CARD, it.deviceTime)
     }
 
-    /** Delay, breakdown or emergency: queued now, sent once the server supports it (S3). */
-    suspend fun reportEvent(kind: String, reasonCode: String? = null) {
-        val trip = active() ?: return
+    /**
+     * Delay, breakdown or emergency: queued, then sent at once when there is a network (the
+     * school dashboard shows it). Returns the report's id, or null without a running trip.
+     */
+    suspend fun reportEvent(kind: String, reasonCode: String? = null): String? {
+        val trip = active() ?: return null
         val now = System.currentTimeMillis()
         val fix = tracker.bestFix(now, withinMs = 60_000)
-        db.tripEvents().insert(BusTripEventEntity(Uuid7.generateString(now), trip.id, kind, reasonCode, null, now, fix?.lat, fix?.lng))
+        val id = Uuid7.generateString(now)
+        db.tripEvents().insert(BusTripEventEntity(id, trip.id, kind, reasonCode, null, now, fix?.lat, fix?.lng))
+        sync.requestSync()
+        return id
     }
 
     /** Ends the trip with the walkthrough; unresolved riders alert the school. */

@@ -216,3 +216,66 @@ data class Heartbeat(
     @SerialName("gps_enabled") val gpsEnabled: Boolean,
     @SerialName("nfc_enabled") val nfcEnabled: Boolean,
 )
+
+/** POST /device/trips/{trip_id}/events: delay, breakdown or emergency. No child names in [note]. */
+@Serializable
+data class TripEventRequest(
+    @SerialName("client_event_id") val clientEventId: String,
+    val kind: String,
+    @SerialName("reason_code") val reasonCode: String? = null,
+    val note: String? = null,
+    @SerialName("device_time") val deviceTime: String,
+    val location: Location? = null,
+) {
+    companion object {
+        const val DELAY = "delay"
+        const val BREAKDOWN = "breakdown"
+        const val EMERGENCY = "emergency"
+        val KINDS = setOf(DELAY, BREAKDOWN, EMERGENCY)
+        const val MAX_NOTE = 140
+    }
+}
+
+/** 201 or 200 (replay) of an idempotent device write (schema IngestAck). */
+@Serializable
+data class IngestAck(val status: String, val id: String)
+
+/*
+ * Card issue mode (Q21, 7 Dec 2026): the office opens a session on the dashboard Cards
+ * page, a transport coordinator claims it on this tablet with their PIN, then each card
+ * read goes to the office browser, where the office links it to a pupil.
+ */
+
+/** One open session; [code] is the four digits the office's Cards page shows. */
+@Serializable
+data class CardIssueSession(
+    val id: String,
+    val code: String,
+    @SerialName("expires_at") val expiresAt: String,
+)
+
+/** GET /device/card-issue-sessions. */
+@Serializable
+data class CardIssueSessionList(val data: List<CardIssueSession>)
+
+/** POST /device/card-issue-sessions/{session_id}/claims. */
+@Serializable
+data class CardIssueClaimRequest(
+    @SerialName("handler_id") val handlerId: String,
+    val pin: String,
+)
+
+@Serializable
+data class CardIssueClaim(val status: String)
+
+/** POST /device/card-reads. The UID goes in hex, never hashed: the office links it to a pupil. */
+@Serializable
+data class CardReadRequest(
+    @SerialName("issue_session_id") val issueSessionId: String,
+    val uid: String,
+) {
+    companion object {
+        /** 4, 7 or 10 bytes, as the contract's pattern allows. */
+        val UID_PATTERN = Regex("^[0-9A-Fa-f]{8}([0-9A-Fa-f]{6}|[0-9A-Fa-f]{12})?$")
+    }
+}

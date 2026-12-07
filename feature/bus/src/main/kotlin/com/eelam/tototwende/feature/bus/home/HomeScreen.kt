@@ -70,6 +70,7 @@ fun HomeScreen(
     onOpenNfcTest: () -> Unit,
     onOpenRouteRecording: () -> Unit,
     onOpenResults: () -> Unit,
+    onOpenCardIssue: () -> Unit,
     onExit: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
@@ -112,6 +113,7 @@ fun HomeScreen(
             onOpenNfcTest = onOpenNfcTest,
             onOpenRouteRecording = onOpenRouteRecording,
             onOpenResults = onOpenResults,
+            onOpenCardIssue = onOpenCardIssue,
             onOpenCheck = { reviewCheck = true },
             onExit = onExit,
         )
@@ -309,6 +311,7 @@ private fun FieldToolsMenu(
     onOpenNfcTest: () -> Unit,
     onOpenRouteRecording: () -> Unit,
     onOpenResults: () -> Unit,
+    onOpenCardIssue: () -> Unit,
     onOpenCheck: () -> Unit,
     onExit: () -> Unit,
 ) {
@@ -371,6 +374,18 @@ private fun FieldToolsMenu(
                         modifier = m,
                     )
                 },
+                { m ->
+                    ToolTile(
+                        title = stringResource(R.string.cards_title),
+                        detail = stringResource(R.string.cards_tool_detail),
+                        icon = DsR.drawable.ms_key,
+                        iconBackground = BrandColors.TwendeGreen,
+                        onClick = onOpenCardIssue,
+                        enabled = state.enrolled && (state.nfc != NfcState.NOT_PRESENT || state.helpers),
+                        footer = if (state.enrolled) null else stringResource(R.string.cards_tool_needs_enrol),
+                        modifier = m,
+                    )
+                },
             )
             Column(
                 Modifier
@@ -379,7 +394,7 @@ private fun FieldToolsMenu(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (wide) {
-                    tiles.chunked(2).forEach { pair ->
+                    tiles.chunked(if (tiles.size > 4) 3 else 2).forEach { pair ->
                         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             pair.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
                         }

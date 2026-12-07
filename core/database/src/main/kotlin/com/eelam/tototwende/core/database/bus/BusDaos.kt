@@ -38,6 +38,7 @@ interface BusTripDao {
         """SELECT * FROM bus_trips WHERE startStatus = 'pending' OR endStatus = 'pending'
            OR id IN (SELECT tripId FROM bus_taps WHERE syncStatus = 'pending')
            OR id IN (SELECT tripId FROM bus_pings WHERE synced = 0)
+           OR id IN (SELECT tripId FROM bus_trip_events WHERE syncStatus = 'pending')
            ORDER BY startedAt""",
     )
     suspend fun withPendingWork(): List<BusTripEntity>
@@ -140,6 +141,21 @@ interface BusTripEventDao {
 
     @Query("SELECT COUNT(*) FROM bus_trip_events WHERE syncStatus = 'pending'")
     suspend fun pendingCount(): Int
+
+    @Query("SELECT * FROM bus_trip_events WHERE clientEventId = :id")
+    fun observe(id: String): Flow<BusTripEventEntity?>
+
+    @Query("SELECT * FROM bus_trip_events WHERE tripId = :tripId AND syncStatus = 'pending' ORDER BY deviceTime")
+    suspend fun pendingForTrip(tripId: String): List<BusTripEventEntity>
+
+    @Query("UPDATE bus_trip_events SET syncStatus = :status WHERE clientEventId = :id")
+    suspend fun markStatus(id: String, status: String)
+
+    @Query("UPDATE bus_trip_events SET syncStatus = 'rejected' WHERE tripId = :tripId AND syncStatus = 'pending'")
+    suspend fun rejectPendingForTrip(tripId: String)
+
+    @Query("DELETE FROM bus_trip_events WHERE syncStatus = 'synced' AND deviceTime < :before")
+    suspend fun deleteSyncedBefore(before: Long): Int
 }
 
 @Dao

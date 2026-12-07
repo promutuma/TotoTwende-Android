@@ -106,7 +106,11 @@ class BusHomeViewModel @Inject constructor(
         nfc.state(),
         monitor.network(),
         monitor.battery(),
-        combine(databases.db.taps().observePending(), databases.db.pings().observePending(), databases.db.trips().observePendingStarts()) { a, b, c -> a + b + c },
+        combine(
+            databases.db.taps().observePending(),
+            databases.db.pings().observePending(),
+            databases.db.trips().observePendingStarts(),
+        ) { a, b, c -> a + b + c },
     ) { acc, nfcState, network, battery, pending ->
         TabletStatus(acc, location.hasPermission(), location.isLocationEnabled(), nfcState, network, battery, pending)
     }.catch { emit(TabletStatus()) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TabletStatus())

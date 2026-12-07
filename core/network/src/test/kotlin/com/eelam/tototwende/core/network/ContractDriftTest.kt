@@ -61,6 +61,15 @@ class ContractDriftTest {
         "taps" to Endpoint("/device/taps", TapBatch.serializer(), "200", TapBatchResult.serializer()),
         "pings" to Endpoint("/device/pings", PingBatch.serializer(), "204", null),
         "heartbeat" to Endpoint("/device/heartbeat", Heartbeat.serializer(), "204", null),
+        "tripEvent" to Endpoint("/device/trips/{trip_id}/events", TripEventRequest.serializer(), "201", IngestAck.serializer()),
+        "cardIssueSessions" to Endpoint("/device/card-issue-sessions", null, "200", CardIssueSessionList.serializer()),
+        "claimCardIssueSession" to Endpoint(
+            "/device/card-issue-sessions/{session_id}/claims",
+            CardIssueClaimRequest.serializer(),
+            "201",
+            CardIssueClaim.serializer(),
+        ),
+        "cardRead" to Endpoint("/device/card-reads", CardReadRequest.serializer(), "202", null),
         // field-test kit
         "gpsTest" to Endpoint("/device/gps-tests", GpsTestRequest.serializer(), "201", null),
         "routeRecording" to Endpoint("/device/route-recordings", RouteRecordingRequest.serializer(), "201", null),
@@ -74,6 +83,7 @@ class ContractDriftTest {
         "me" to Endpoint("/parent/me", null, "200", Guardian.serializer()),
         "children" to Endpoint("/parent/children", null, "200", ChildList.serializer()),
         "history" to Endpoint("/parent/children/{student_id}/history", null, "200", ChildHistory.serializer()),
+        "live" to Endpoint("/parent/children/{student_id}/live", null, "200", ChildLive.serializer()),
         "privacyNotice" to Endpoint("/parent/privacy-notice", null, "200", PrivacyNotice.serializer()),
         "consent" to Endpoint("/parent/children/{student_id}/consent", ConsentRequest.serializer(), "200", ConsentState.serializer()),
         "notificationPrefs" to Endpoint("/parent/notification-prefs", null, "200", NotificationPrefs.serializer()),
@@ -223,6 +233,12 @@ class ContractDriftTest {
         assertEquals("ChildTripState", enumOf(schemas.getValue("ChildTripState")), Child.TRIP_STATES)
         assertEquals("ConsentStatus", enumOf(schemas.getValue("ConsentStatus")), Child.CONSENT_STATUSES)
         assertEquals("CardStatus", enumOf(schemas.getValue("CardStatus")), Child.CARD_STATUSES)
+        assertEquals("TripEventRequest.kind", enumOf(property("TripEventRequest", "kind")), TripEventRequest.KINDS)
+        assertEquals(
+            "CardReadRequest.uid pattern",
+            property("CardReadRequest", "uid")["pattern"],
+            CardReadRequest.UID_PATTERN.pattern,
+        )
     }
 
     @Test
@@ -243,6 +259,7 @@ class ContractDriftTest {
         assertEquals(NfcRead.MAX_READ_MS, limit("NfcRead", "read_ms", "maximum"))
         assertEquals(TapBatch.MAX_TAPS, limit("TapBatch", "taps", "maxItems"))
         assertEquals(PingBatch.MAX_PINGS, limit("PingBatch", "pings", "maxItems"))
+        assertEquals(TripEventRequest.MAX_NOTE, limit("TripEventRequest", "note", "maxLength"))
         assertEquals(OtpVerifyRequest.MAX_DEVICE_NAME, limit("OtpVerifyRequest", "device_name", "maxLength"))
     }
 
@@ -293,12 +310,24 @@ class ContractDriftTest {
         }
     }
 
-    /** Follows `$ref`, merges `allOf`, and picks the non-null branch of a nullable `oneOf`. */
+    /**
+     * Follows `$ref`, merges `allOf`, and picks the non-null branch of a nullable `oneOf`.
+     * A `oneOf` of several objects (ChildLive) becomes one object with every branch's
+     * properties, where only what all branches require is required.
+     */
     private fun flatten(schema: Map<String, Any?>): Map<String, Any?> {
         (schema["\$ref"] as String?)?.let { return flatten(schemas.getValue(it.substringAfterLast('/'))) }
         (schema["oneOf"] as List<Map<String, Any?>>?)?.let { branches ->
             val real = branches.filter { it["type"] != "null" }
             if (real.size == 1) return flatten(real.single())
+            val objects = real.map(::flatten)
+            if (objects.all { propertiesOf(it).isNotEmpty() }) {
+                return mapOf(
+                    "type" to "object",
+                    "properties" to objects.fold(emptyMap<String, Any?>()) { acc, o -> acc + propertiesOf(o) },
+                    "required" to objects.map { (it["required"] as List<String>?).orEmpty().toSet() }.reduce { a, b -> a intersect b }.toList(),
+                )
+            }
         }
         (schema["allOf"] as List<Map<String, Any?>>?)?.let { parts ->
             // Own properties plus each part's (if/then parts add none).

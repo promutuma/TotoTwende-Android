@@ -76,7 +76,13 @@ private enum class DeviceUse { PARENT, BUS }
  * verified or the tablet's enrolment is accepted, so an abandoned setup lands back here.
  */
 @Composable
-fun ChooserScreen(onParent: () -> Unit, onBusTablet: () -> Unit, onHowItWorks: () -> Unit, onFieldTests: (() -> Unit)? = null, onDemo: ((DemoKind) -> Unit)? = null) {
+fun ChooserScreen(
+    onParent: () -> Unit,
+    onBusTablet: () -> Unit,
+    onHowItWorks: () -> Unit,
+    onFieldTests: (() -> Unit)? = null,
+    onDemo: ((DemoKind) -> Unit)? = null,
+) {
     var selected by rememberSaveable { mutableStateOf<DeviceUse?>(null) }
 
     KioskScaffold(

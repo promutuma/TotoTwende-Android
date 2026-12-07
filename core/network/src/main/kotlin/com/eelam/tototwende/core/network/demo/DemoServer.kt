@@ -44,8 +44,8 @@ const val DEMO_BASE_URL = "https://demo.tototwende.invalid/"
  * pinned contract's shapes and made-up data: one school, one route, eight pupils, a parent
  * with two children and a few days of trips.
  *
- * Demo data: parent code 123456 (any phone), enrolment code any 8 characters, handler PIN
- * 123456. State is kept in a small file so a demo survives the app being closed; [reset]
+ * Demo data: parent code 123456 (any phone), enrolment code any 8 characters, handler and
+ * coordinator PIN 123456, card issue session code 4821. State is kept in a small file so a demo survives the app being closed; [reset]
  * starts over.
  */
 object DemoServer {
@@ -61,6 +61,8 @@ object DemoServer {
     const val PIN = "123456"
     const val ENROLMENT_CODE = "DEMO2026"
     const val PHONE = "0712 345 678"
+    const val ISSUE_CODE = "4821"
+    const val ISSUE_SESSION_ID = "0193a6f0-0000-7000-8000-00000000c4d1"
 
     private const val KEY = "demo-key"
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
@@ -129,6 +131,11 @@ object DemoServer {
         val access: MutableSet<String> = mutableSetOf(),
         val refresh: MutableSet<String> = mutableSetOf(),
         val devices: MutableSet<String> = mutableSetOf(),
+        /** Delay, breakdown and emergency reports by client_event_id → stored id. */
+        val events: MutableMap<String, String> = mutableMapOf(),
+        /** Card issue: claimed by a coordinator on this tablet. */
+        var issueClaimed: Boolean = false,
+        var issueCards: Int = 0,
     )
 
     private fun file(): File? = storageDir?.let { File(it, "demo_server.json") }
@@ -237,59 +244,84 @@ object DemoServer {
             if (b.str("code").length != 8) return err(422, "The enrolment code has 8 characters.", "enrolment_code_invalid")
             val token = "demo_dev_" + short()
             s.devices += token
-            return ok(201, buildJsonObject {
-                put("token", token)
-                put("device_id", "d" + short().take(6))
-                put("tenant_id", "t1")
-            })
+            return ok(
+                201,
+                buildJsonObject {
+                    put("token", token)
+                    put("device_id", "d" + short().take(6))
+                    put("tenant_id", "t1")
+                },
+            )
         }
         if (bearer == null || !bearer.startsWith("demo_dev_")) return err(401, "This tablet is not enrolled.", "unauthenticated")
         return when {
-            p == "config" -> ok(200, buildJsonObject {
-                put("server_time", iso(Instant.now()))
-                put("ping_interval_s", 5)
-                put("ping_upload_interval_s", 30)
-                put("heartbeat_interval_s", 300)
-                put("uid_hash_key", KEY)
-                put("min_app_version", "0.1.0")
-                put("settings", buildJsonObject {
-                    put("manual_tap_allowed", true)
-                    put("duplicate_tap_window_s", 120)
-                    put("language", "en")
-                })
-                put("handlers", handlersJson())
-                put("routes", buildJsonArray {
-                    routes.forEach { (id, name, dir) -> add(buildJsonObject { put("id", id); put("name", name); put("direction", dir) }) }
-                })
-                put("feature_flags", JsonObject(emptyMap()))
-            })
+            p == "config" -> ok(
+                200,
+                buildJsonObject {
+                    put("server_time", iso(Instant.now()))
+                    put("ping_interval_s", 5)
+                    put("ping_upload_interval_s", 30)
+                    put("heartbeat_interval_s", 300)
+                    put("uid_hash_key", KEY)
+                    put("min_app_version", "0.1.0")
+                    put(
+                        "settings",
+                        buildJsonObject {
+                            put("manual_tap_allowed", true)
+                            put("duplicate_tap_window_s", 120)
+                            put("language", "en")
+                        },
+                    )
+                    put("handlers", handlersJson())
+                    put(
+                        "routes",
+                        buildJsonArray {
+                            routes.forEach { (id, name, dir) -> add(buildJsonObject { put("id", id); put("name", name); put("direction", dir) }) }
+                        },
+                    )
+                    put("feature_flags", JsonObject(emptyMap()))
+                },
+            )
             p == "roster" -> {
                 val route = routes.firstOrNull { it.first == q["route_id"] } ?: routes.first()
-                ok(200, buildJsonObject {
-                    put("version", 3)
-                    put("delta", false)
-                    put("route", buildJsonObject { put("id", route.first); put("name", route.second); put("direction", route.third) })
-                    put("stops", buildJsonArray {
-                        stops.forEachIndexed { i, (id, name, ll) ->
-                            add(buildJsonObject {
-                                put("id", id); put("name", name); put("sequence", i + 1)
-                                put("location", buildJsonObject { put("lat", ll.first); put("lng", ll.second) })
-                            })
-                        }
-                    })
-                    put("handlers", handlersJson())
-                    put("students", buildJsonArray {
-                        students.forEach { st ->
-                            add(buildJsonObject {
-                                put("id", st.id); put("first_name", st.first); put("last_initial", st.initial); put("stop_id", st.stop)
-                                put("card_uid_hashes", buildJsonArray { st.uid?.let { add(JsonPrimitive(uidHash(it))) } })
-                                put("trackable", st.uid != null && (s.consent[st.id] ?: "active") == "active")
-                            })
-                        }
-                    })
-                    put("removed_student_ids", JsonArray(emptyList()))
-                    put("removed_stop_ids", JsonArray(emptyList()))
-                })
+                ok(
+                    200,
+                    buildJsonObject {
+                        put("version", 3)
+                        put("delta", false)
+                        put("route", buildJsonObject { put("id", route.first); put("name", route.second); put("direction", route.third) })
+                        put(
+                            "stops",
+                            buildJsonArray {
+                                stops.forEachIndexed { i, (id, name, ll) ->
+                                    add(
+                                        buildJsonObject {
+                                            put("id", id); put("name", name); put("sequence", i + 1)
+                                            put("location", buildJsonObject { put("lat", ll.first); put("lng", ll.second) })
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                        put("handlers", handlersJson())
+                        put(
+                            "students",
+                            buildJsonArray {
+                                students.forEach { st ->
+                                    add(
+                                        buildJsonObject {
+                                            put("id", st.id); put("first_name", st.first); put("last_initial", st.initial); put("stop_id", st.stop)
+                                            put("card_uid_hashes", buildJsonArray { st.uid?.let { add(JsonPrimitive(uidHash(it))) } })
+                                            put("trackable", st.uid != null && (s.consent[st.id] ?: "active") == "active")
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                        put("removed_student_ids", JsonArray(emptyList()))
+                        put("removed_stop_ids", JsonArray(emptyList()))
+                    },
+                )
             }
             p == "trips" && verb == "POST" -> {
                 if (b.str("pin") != PIN) return err(401, "Wrong PIN.", "pin_invalid")
@@ -297,11 +329,14 @@ object DemoServer {
                 val started = buildJsonObject { put("trip_id", id); put("manifest_version", 3); put("server_time", iso(Instant.now())) }
                 if (s.trips.any { it.id == id }) return ok(200, started)
                 s.trips.firstOrNull { it.status == "active" && it.routeId == b.str("route_id") }?.let { other ->
-                    return ok(409, buildJsonObject {
-                        put("message", "A trip is already running on this route.")
-                        put("code", "trip_already_active")
-                        put("trip_id", other.id)
-                    })
+                    return ok(
+                        409,
+                        buildJsonObject {
+                            put("message", "A trip is already running on this route.")
+                            put("code", "trip_already_active")
+                            put("trip_id", other.id)
+                        },
+                    )
                 }
                 s.trips += Trip(id, b.str("route_id"), b.str("direction"), "active", b.str("device_time").ifBlank { iso(Instant.now()) })
                 ok(201, started)
@@ -312,9 +347,53 @@ object DemoServer {
                 trip.status = "ended"
                 ok(200, buildJsonObject { put("trip_id", id); put("status", "ended"); put("ended_at", iso(Instant.now())) })
             }
-            p == "taps" && verb == "POST" -> ok(200, buildJsonObject {
-                put("results", buildJsonArray { b["taps"]?.jsonArray?.forEach { add(tap(s, it.jsonObject)) } })
-            })
+            p.matches(Regex("trips/[^/]+/events")) && verb == "POST" -> {
+                val trip = s.trips.firstOrNull { it.id == p.split("/")[1] } ?: return err(404, "No such trip.", "not_found")
+                val cid = b.str("client_event_id")
+                s.events[cid]?.let { id -> return ok(200, buildJsonObject { put("status", "duplicate"); put("id", id) }) }
+                if (trip.status != "active") return err(409, "The trip has ended. Call the school office.", "trip_not_active")
+                val id = UUID.randomUUID().toString()
+                s.events[cid] = id
+                ok(201, buildJsonObject { put("status", "accepted"); put("id", id) })
+            }
+            p == "card-issue-sessions" && verb == "GET" -> ok(
+                200,
+                buildJsonObject {
+                    put(
+                        "data",
+                        buildJsonArray {
+                            add(
+                                buildJsonObject {
+                                    put("id", ISSUE_SESSION_ID)
+                                    put("code", ISSUE_CODE)
+                                    put("expires_at", iso(Instant.now().plus(10, ChronoUnit.MINUTES)))
+                                },
+                            )
+                        },
+                    )
+                },
+            )
+            p == "card-issue-sessions/$ISSUE_SESSION_ID/claims" && verb == "POST" -> {
+                if (handlers.none { it.first == b.str("handler_id") }) return err(422, "Not a transport coordinator.", "validation_failed")
+                if (b.str("pin") != PIN) return err(401, "Wrong PIN.", "pin_invalid")
+                s.issueClaimed = true
+                ok(201, buildJsonObject { put("status", "claimed") })
+            }
+            p.startsWith("card-issue-sessions/") -> err(404, "The office's card issue session has ended.", "issue_session_closed")
+            p == "card-reads" && verb == "POST" -> when {
+                b.str("issue_session_id") != ISSUE_SESSION_ID -> err(404, "The office's card issue session has ended.", "issue_session_closed")
+                !s.issueClaimed -> err(403, "No coordinator claimed the session on this tablet.")
+                else -> {
+                    s.issueCards++
+                    ok(202, null)
+                }
+            }
+            p == "taps" && verb == "POST" -> ok(
+                200,
+                buildJsonObject {
+                    put("results", buildJsonArray { b["taps"]?.jsonArray?.forEach { add(tap(s, it.jsonObject)) } })
+                },
+            )
             p == "pings" && verb == "POST" -> ok(202, null)
             p == "heartbeat" && verb == "POST" -> ok(200, buildJsonObject { put("server_time", iso(Instant.now())) })
             p in setOf("gps-tests", "route-recordings", "field-logs") && verb == "POST" ->
@@ -373,36 +452,55 @@ object DemoServer {
         if (bearer == null || bearer !in s.access) return err(401, "Sign in again.", "unauthenticated")
         val history = Regex("children/([^/]+)/history").matchEntire(p)
         val consent = Regex("children/([^/]+)/consent").matchEntire(p)
+        val live = Regex("children/([^/]+)/live").matchEntire(p)
         return when {
+            live != null -> {
+                val sid = live.groupValues[1]
+                if (sid !in myChildren || s.consent[sid] != "active") return err(404, "Not found.", "not_found")
+                ok(200, liveOf(s, sid))
+            }
             p == "logout" || p == "logout-all" -> {
                 s.access.remove(bearer)
                 ok(204, null)
             }
             p == "me" -> ok(200, guardian(s))
             p == "children" -> ok(200, buildJsonObject { put("data", buildJsonArray { myChildren.forEach { add(child(s, it)) } }) })
-            history != null -> ok(200, buildJsonObject {
-                put("days", q["days"]?.toIntOrNull() ?: 7)
-                put("data", historyOf(s, history.groupValues[1]))
-                put("next_cursor", JsonNull)
-            })
-            p == "privacy-notice" -> ok(200, buildJsonObject {
-                put("version", "2026-01")
-                put("lang", "en")
-                put("title", "TotoTwende privacy notice")
-                put("body_markdown", "# TotoTwende privacy notice\n\nThis is a demo. The real notice comes from the school's TotoTwende account and is shown here before a parent says yes.")
-                put("published_at", "2026-01-05T06:00:00Z")
-            })
+            history != null -> ok(
+                200,
+                buildJsonObject {
+                    put("days", q["days"]?.toIntOrNull() ?: 7)
+                    put("data", historyOf(s, history.groupValues[1]))
+                    put("next_cursor", JsonNull)
+                },
+            )
+            p == "privacy-notice" -> ok(
+                200,
+                buildJsonObject {
+                    put("version", "2026-01")
+                    put("lang", "en")
+                    put("title", "TotoTwende privacy notice")
+                    put(
+                        "body_markdown",
+                        "# TotoTwende privacy notice\n\nThis is a demo. The real notice comes from the school's " +
+                            "TotoTwende account and is shown here before a parent says yes.",
+                    )
+                    put("published_at", "2026-01-05T06:00:00Z")
+                },
+            )
             consent != null -> {
                 val sid = consent.groupValues[1]
                 val accept = b["accept"]?.jsonPrimitive?.booleanOrNull == true
                 if (accept && b.str("notice_version") != "2026-01") return err(409, "A newer notice was published.", "notice_outdated")
                 s.consent[sid] = if (accept) "active" else "withdrawn"
-                ok(200, buildJsonObject {
-                    put("student_id", sid)
-                    put("consent_status", s.consent[sid])
-                    if (accept) put("notice_version", "2026-01") else put("notice_version", JsonNull)
-                    put("at", iso(Instant.now()))
-                })
+                ok(
+                    200,
+                    buildJsonObject {
+                        put("student_id", sid)
+                        put("consent_status", s.consent[sid])
+                        if (accept) put("notice_version", "2026-01") else put("notice_version", JsonNull)
+                        put("at", iso(Instant.now()))
+                    },
+                )
             }
             p == "notification-prefs" -> {
                 if (verb == "PUT") b.forEach { (k, v) -> (v as? JsonPrimitive)?.booleanOrNull?.let { s.prefs[k] = it } }
@@ -451,6 +549,42 @@ object DemoServer {
         }
     }
 
+    /** The ETA is made up: about 12 minutes to the child's stop while a trip runs. */
+    private fun liveOf(s: State, sid: String): JsonObject {
+        val trip = s.trips.lastOrNull { it.status == "active" }
+        val stop = stops.first { it.first == students.first { st -> st.id == sid }.stop }
+        if (trip == null) {
+            val last = s.taps.lastOrNull { it.studentId == sid }
+            return buildJsonObject {
+                put("trip_active", false)
+                put(
+                    "last",
+                    last?.let {
+                        buildJsonObject {
+                            put("state", if (it.kind == "board") "boarded" else "alighted")
+                            put("at", it.at)
+                        }
+                    } ?: JsonNull,
+                )
+            }
+        }
+        return buildJsonObject {
+            put("trip_active", true)
+            put("trip_id", trip.id)
+            put("bus", JsonNull)
+            put(
+                "eta",
+                buildJsonObject {
+                    put("stop_id", stop.first)
+                    put("stop_name", stop.second)
+                    put("eta_at", iso(Instant.now().plus(12, ChronoUnit.MINUTES)))
+                    put("confidence", "normal")
+                },
+            )
+            put("child_state", todayState(s, sid, trip.direction))
+        }
+    }
+
     private fun isToday(trip: Trip) = runCatching { Instant.parse(trip.startedAt).atZone(zone).toLocalDate() == LocalDate.now(zone) }.getOrDefault(false)
 
     private fun todayState(s: State, sid: String, direction: String): String {
@@ -467,19 +601,26 @@ object DemoServer {
         s.trips.sortedByDescending { it.startedAt }.forEach { trip ->
             val taps = s.taps.filter { it.tripId == trip.id && it.studentId == sid }
             val date = runCatching { Instant.parse(trip.startedAt).atZone(zone).toLocalDate().toString() }.getOrDefault(trip.startedAt.take(10))
-            add(buildJsonObject {
-                put("trip_id", trip.id)
-                put("date", date)
-                put("direction", trip.direction)
-                put("state", taps.lastOrNull()?.let { if (it.kind == "board") "boarded" else "alighted" } ?: "no_tap_recorded")
-                put("taps", buildJsonArray {
-                    taps.forEach { t ->
-                        add(buildJsonObject {
-                            put("event_id", t.id); put("kind", t.kind); put("at", t.at); put("source", t.source); put("delayed", t.delayed)
-                        })
-                    }
-                })
-            })
+            add(
+                buildJsonObject {
+                    put("trip_id", trip.id)
+                    put("date", date)
+                    put("direction", trip.direction)
+                    put("state", taps.lastOrNull()?.let { if (it.kind == "board") "boarded" else "alighted" } ?: "no_tap_recorded")
+                    put(
+                        "taps",
+                        buildJsonArray {
+                            taps.forEach { t ->
+                                add(
+                                    buildJsonObject {
+                                        put("event_id", t.id); put("kind", t.kind); put("at", t.at); put("source", t.source); put("delayed", t.delayed)
+                                    },
+                                )
+                            }
+                        },
+                    )
+                },
+            )
         }
     }
 

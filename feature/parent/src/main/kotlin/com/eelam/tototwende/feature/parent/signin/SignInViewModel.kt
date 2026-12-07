@@ -39,6 +39,8 @@ data class SignInUiState(
     val demo: Boolean = false,
     val server: String = "",
     val done: Boolean = false,
+    /** Bumped on every code sent: the SMS listener starts again for the new SMS. */
+    val codesSent: Int = 0,
 )
 
 /**
@@ -100,7 +102,14 @@ class SignInViewModel @Inject constructor(
             val result = session.publicApi().requestOtp(phone)
             _state.update {
                 when (result) {
-                    is ApiResult.Ok -> it.copy(busy = false, step = SignInStep.CODE, phone = phone, code = "", resendIn = RESEND_S)
+                    is ApiResult.Ok -> it.copy(
+                        busy = false,
+                        step = SignInStep.CODE,
+                        phone = phone,
+                        code = "",
+                        resendIn = RESEND_S,
+                        codesSent = it.codesSent + 1,
+                    )
                     is ApiResult.Offline -> it.copy(busy = false, error = SignInError.OFFLINE)
                     is ApiResult.Failed -> it.copy(
                         busy = false,

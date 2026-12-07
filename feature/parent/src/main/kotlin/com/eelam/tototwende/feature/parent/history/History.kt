@@ -139,7 +139,11 @@ fun HistoryScreen(onBack: () -> Unit, viewModel: HistoryViewModel = hiltViewMode
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text(pluralStringResource(R.plurals.history_days, state.days, state.days), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    pluralStringResource(R.plurals.history_days, state.days, state.days),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             if (state.error) item { ErrorNote(stringResource(R.string.error_offline)) }
             if (!state.loading && state.entries.isEmpty() && !state.error) {

@@ -156,7 +156,11 @@ fun AccountScreen(
             Text(guardian?.phoneMasked ?: viewModel.phone?.let(PhoneNumbers::mask).orEmpty(), style = MaterialTheme.typography.bodyLarge)
 
             Section(R.string.account_alerts)
-            Text(stringResource(R.string.account_alerts_always), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.account_alerts_always),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Toggle(R.string.account_alert_delay, R.string.account_alert_delay_body, state.prefs.delay != false, !state.saving, viewModel::setDelay)
             Toggle(R.string.account_alert_trip, R.string.account_alert_trip_body, state.prefs.tripStatus != false, !state.saving, viewModel::setTripStatus)
             if (state.error) ErrorNote(stringResource(R.string.account_save_failed))

@@ -23,6 +23,13 @@ The launcher icon is the green "smiling bus" (`logo/BRAND-GUIDE.md` §7); there 
   **upload** and **export**. Every bus-mode screen shows the navy "BUS MODE" badge.
 - The field tools open from **Field tools** on the bus home screen, after the coordinator PIN chosen
   at enrolment (`07-android-apps.md` §2.2; stored on the tablet only, see the open questions).
+- **Issue cards** (in the field tools, needs an enrolled tablet with NFC): the school office opens
+  a card session on the dashboard Cards page and reads out its 4-digit code. Pick that session,
+  then a transport coordinator (marked on the dashboard Handlers page) enters their own PIN. Tap
+  each new card; the office links it to a pupil on their screen. A session lasts 10 minutes. The
+  tablet shows only the last 4 characters of each card and keeps nothing.
+- **Reports during a trip:** Report delay, Breakdown and Emergency (press and hold 3 s) go to the
+  school dashboard. With no network they wait in the queue and go first once it is back.
 - Without enrolment or a server, the chooser's **Field tests (GPS, NFC, route), no setup needed**
   link opens the same tools. It stores no mode, and results upload later once the tablet is
   enrolled. The link shows in debug builds (`installDebug`) and in release builds made with

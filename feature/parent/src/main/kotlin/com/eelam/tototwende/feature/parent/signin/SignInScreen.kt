@@ -44,8 +44,8 @@ import com.eelam.tototwende.feature.parent.ui.ParentScaffold
 
 /**
  * Welcome and phone, then the one-time code (mockups P2, P3). The SMS ends with the app
- * hash so the SMS Retriever API can fill the code in (planned; the field already offers
- * Android's one-time-code autofill).
+ * hash, so the SMS Retriever API fills the code in without any SMS permission; the field
+ * also offers Android's one-time-code autofill.
  */
 @Composable
 fun SignInScreen(onBack: (() -> Unit)?, onSignedIn: () -> Unit, viewModel: SignInViewModel = hiltViewModel()) {
@@ -114,6 +114,7 @@ private fun CodeStep(state: SignInUiState, viewModel: SignInViewModel) {
         stringResource(R.string.signin_code_sent, state.phone?.let(PhoneNumbers::mask).orEmpty()),
         style = MaterialTheme.typography.bodyLarge,
     )
+    SmsCodeAutofill(key = state.codesSent, enabled = !state.demo, onCode = viewModel::onCode)
     OutlinedTextField(
         value = state.code,
         onValueChange = viewModel::onCode,
@@ -130,7 +131,11 @@ private fun CodeStep(state: SignInUiState, viewModel: SignInViewModel) {
     if (state.busy) Text(stringResource(R.string.signin_checking), style = MaterialTheme.typography.bodyMedium)
     Spacer(Modifier.height(8.dp))
     if (state.resendIn > 0) {
-        Text(stringResource(R.string.signin_resend_in, state.resendIn), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stringResource(R.string.signin_resend_in, state.resendIn),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     } else {
         TextButton(onClick = viewModel::requestCode, enabled = !state.busy) { Text(stringResource(R.string.signin_resend)) }
     }

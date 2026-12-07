@@ -476,7 +476,11 @@ private fun FinishedContent(
                     } ?: stringResource(R.string.value_missing),
                 )
                 KeyValueRow(stringResource(R.string.metric_battery_used), batteryUsed(state.battery))
-                KeyValueRow(stringResource(R.string.metric_simplified_short), stringResource(R.string.simplified_value, s.simplified.size, s.rawPoints), divider = false)
+                KeyValueRow(
+                    stringResource(R.string.metric_simplified_short),
+                    stringResource(R.string.simplified_value, s.simplified.size, s.rawPoints),
+                    divider = false,
+                )
                 val (verdict, level) = batteryVerdict(state.battery)
                 InlineNote(verdict, level, modifier = Modifier.padding(top = 8.dp))
                 Text(

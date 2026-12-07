@@ -230,7 +230,7 @@
     <string name="tool_route_detail">Panda basi njia nzima na uweke kila kituo. Msimamizi ataikagua baadaye.</string>
     <string name="tool_nfc_detail">Miguso 200 kwa kila aina ya kadi: kiwango na muda wa kusoma.</string>
     <string name="tool_results_detail">Pakia, hamisha na kagua kilichopimwa.</string>
-    <string name="menu_note">Kwa waratibu wa EELAM wakati wa majaribio ya uwanjani. PIN ya mratibu na kufunga wakati basi linatembea havipo kwenye toleo hili la majaribio.</string>
+    <string name="menu_note">Kwa waratibu wa usafiri wa EELAM. Haziwezi kufunguliwa wakati wa safari.</string>
     <plurals name="menu_check_failed">
         <item quantity="one">Ukaguzi wa kifaa: tatizo %d.</item>
         <item quantity="other">Ukaguzi wa kifaa: matatizo %d.</item>
@@ -422,10 +422,10 @@
     <string name="tap_no_consent">Hajawekwa kufuatiliwa</string>
     <string name="tap_no_consent_help">Iambie shule. Mtoto anaweza kusafiri.</string>
     <string name="trip_emergency_hold">Dharura: bonyeza na ushikilie sekunde 3</string>
-    <string name="event_saved_title">Imehifadhiwa</string>
-    <string name="event_saved_body">Imehifadhiwa kwenye kifaa hiki. Shule bado haipati moja kwa moja: piga simu ofisi ya shule.</string>
+    <string name="event_saved_title">Ripoti imehifadhiwa</string>
+    <string name="event_saved_body">Dashibodi ya shule itaionyesha ikishatumwa. Kama watoto wanasubiri vituoni, piga simu ofisi ya shule pia.</string>
     <string name="event_emergency_title">Dharura imerekodiwa</string>
-    <string name="event_emergency_body">PIGA SIMU OFISI YA SHULE SASA. Kifaa hiki bado hakiarifu shule moja kwa moja.</string>
+    <string name="event_emergency_body">PIGA SIMU OFISI YA SHULE SASA. Dharura inatumwa pia kwenye dashibodi ya shule, lakini usisubiri.</string>
     <string name="manifest_counts">Wanatarajiwa %1$d · basini %2$d · wameshushwa %3$d</string>
     <string name="manifest_mark">Amesahau kadi</string>
     <string name="manifest_mark_title">Mweke %1$s kwa mkono?</string>
@@ -481,4 +481,47 @@
     <string name="diag_restart_home">Kinafunguka tena baada ya kuwasha upya: TotoTwende ndiyo programu ya mwanzo.</string>
     <string name="diag_restart_no">Hakifunguki chenyewe baada ya kuwasha upya. Fanya TotoTwende kuwa programu ya mwanzo.</string>
     <string name="diag_choose_home">Chagua programu ya mwanzo</string>
+    <string name="event_status_waiting">Inasubiri mtandao. Itatumwa mara kifaa kikiwa mtandaoni.</string>
+    <string name="event_status_sent">Imetumwa. Dashibodi ya shule imeipata.</string>
+    <string name="event_status_refused">Shule haikuweza kuipokea (huenda safari imeisha). Piga simu ofisi ya shule.</string>
+    <string name="cards_title">Toa kadi</string>
+    <string name="cards_tool_detail">Tuma kadi mpya kwa ofisi ya shule, inayounganisha kila moja na mwanafunzi.</string>
+    <string name="cards_tool_needs_enrol">Sajili kifaa hiki kwanza</string>
+    <string name="cards_not_enrolled">Kifaa hiki bado hakijasajiliwa shuleni. Kutoa kadi kunahitaji usajili.</string>
+    <string name="cards_session_pill">Kipindi %1$s</string>
+    <string name="cards_sessions">Vipindi vya kadi vilivyo wazi</string>
+    <string name="cards_loading">Inatafuta vipindi vilivyo wazi…</string>
+    <string name="cards_no_session">Hakuna kipindi cha kadi kilicho wazi. Omba ofisi ya shule ifungue kimoja kwenye ukurasa wa Kadi wa dashibodi, kisha onyesha upya.</string>
+    <string name="cards_session_tile">Nambari %1$s · wazi hadi %2$s</string>
+    <string name="cards_how_title">Jinsi inavyofanya kazi</string>
+    <string name="cards_how_body">1. Ofisi ya shule inafungua kipindi cha kadi kwenye ukurasa wa Kadi wa dashibodi. Kinaonyesha nambari ya tarakimu 4.
+2. Chagua kipindi chenye nambari hiyo hapa.
+3. Mratibu wa usafiri anaweka PIN yake.
+4. Gusa kila kadi mpya kwenye kifaa hiki. Ofisi inaiunganisha na mwanafunzi kwenye skrini yao.
+Kipindi kinakaa wazi kwa dakika 10.</string>
+    <string name="cards_who">Mratibu wa usafiri</string>
+    <string name="cards_who_note">Ni watu waliowekwa kama waratibu wa usafiri kwenye ukurasa wa Wasimamizi wa dashibodi tu wanaoweza kufungua utoaji wa kadi.</string>
+    <string name="cards_pin">PIN ya mratibu</string>
+    <string name="cards_claim">Fungua utoaji wa kadi</string>
+    <string name="cards_claiming">Inakagua…</string>
+    <string name="cards_claim_locked">PIN zisizo sahihi zimezidi. Mtu huyu amefungiwa kwa muda. Uliza ofisi ya shule.</string>
+    <string name="cards_claim_not_coordinator">Mtu huyu hajawekwa kama mratibu wa usafiri kwenye dashibodi. Uliza ofisi ya shule.</string>
+    <string name="cards_session_closed">Kipindi cha kadi cha ofisi kimeisha. Waombe wakifungue tena.</string>
+    <string name="cards_tap">Gusa kadi mpya</string>
+    <string name="cards_tap_hint">Ishikilie nyuma ya kifaa. Ofisi inaiona papo hapo.</string>
+    <string name="cards_sent">Imetumwa kwa ofisi</string>
+    <string name="cards_sent_help">Ofisi sasa inaunganisha kadi hii na mwanafunzi. Gusa kadi inayofuata.</string>
+    <string name="cards_offline">Haijatumwa: hakuna mtandao</string>
+    <string name="cards_offline_help">Gusa kadi hiyo hiyo tena kifaa kikiwa mtandaoni.</string>
+    <string name="cards_bad_uid">Kadi haitumiki</string>
+    <string name="cards_bad_uid_help">Kadi hii inatoa nambari ambayo TotoTwende haiwezi kutumia. Iweke kando na utumie kadi nyingine.</string>
+    <string name="cards_closed_short">Kipindi kimeisha</string>
+    <string name="cards_taken_over">Kimehamishiwa kifaa kingine</string>
+    <string name="cards_taken_over_help">Mratibu amefungua kipindi hiki kwenye kifaa kingine. Tumia kifaa hicho, au kifungue hapa tena.</string>
+    <string name="cards_refused">Haijakubaliwa</string>
+    <string name="cards_back_to_sessions">Rudi kwenye vipindi</string>
+    <string name="cards_read_list">Kadi zilizotumwa: %1$d</string>
+    <string name="cards_read_none">Bado hakuna kadi.</string>
+    <string name="cards_simulate">Iga kadi</string>
+    <string name="cards_done">Imekamilika</string>
 </resources>

@@ -99,9 +99,8 @@ data class BusPingEntity(
 )
 
 /**
- * Delay, breakdown or emergency during a trip. Queued now; the upload endpoint
- * (`POST /device/trips/{id}/events`) is planned for S3, so these stay PENDING until the
- * contract marks it implemented.
+ * Delay, breakdown or emergency during a trip, sent to `POST /device/trips/{id}/events`
+ * right after the trip start and before its taps, so an emergency is not held up.
  */
 @Entity(tableName = "bus_trip_events", indices = [Index("tripId")])
 data class BusTripEventEntity(

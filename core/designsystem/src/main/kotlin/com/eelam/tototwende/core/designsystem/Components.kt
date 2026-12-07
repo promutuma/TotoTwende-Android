@@ -692,7 +692,15 @@ private fun KioskPreview() {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 ToolTile("GPS accuracy test", "2 minutes standing still.", R.drawable.ms_my_location, BrandColors.TwendeGreen, {}, Modifier.weight(1f))
-                ToolTile("Record a route", "Mark each stop.", R.drawable.ms_route, BrandColors.BusYellow, {}, Modifier.weight(1f), iconTint = BrandColors.NightNavy)
+                ToolTile(
+                    "Record a route",
+                    "Mark each stop.",
+                    R.drawable.ms_route,
+                    BrandColors.BusYellow,
+                    {},
+                    Modifier.weight(1f),
+                    iconTint = BrandColors.NightNavy,
+                )
             }
             CheckItem(StatusLevel.BAD, "NFC is OFF", body = "Cards cannot be read.")
             KioskButton("Check again", {}, Modifier.widthIn(max = 400.dp).width(400.dp), icon = R.drawable.ms_refresh, style = KioskButtonStyle.GO, big = true)

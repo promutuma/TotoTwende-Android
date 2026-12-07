@@ -9,6 +9,7 @@ import com.eelam.tototwende.core.database.bus.BusTapEntity
 import com.eelam.tototwende.core.database.bus.BusTripEntity
 import com.eelam.tototwende.core.database.bus.RosterStopEntity
 import com.eelam.tototwende.core.database.bus.RosterStudentEntity
+import com.eelam.tototwende.core.database.bus.SyncStatus
 import com.eelam.tototwende.core.model.AppInfo
 import com.eelam.tototwende.core.nfc.NfcReader
 import com.eelam.tototwende.feature.bus.session.BusSession
@@ -31,6 +32,9 @@ import javax.inject.Inject
 data class ManifestRow(val student: RosterStudentEntity, val stopName: String?, val state: RiderState)
 
 enum class RiderState { EXPECTED, ON_BUS, DROPPED_OFF }
+
+/** A delay, breakdown or emergency report and whether the school has it yet ([SyncStatus]). */
+data class ReportView(val kind: String, val syncStatus: String)
 
 data class TripUiState(
     val trip: BusTripEntity? = null,
@@ -140,8 +144,26 @@ class TripViewModel @Inject constructor(
         _tapSeq.value++
     }
 
+    private val _report = MutableStateFlow<Pair<String, String>?>(null)
+
+    /** The report just made, with its send status: shown until the handler closes it. */
+    val report: StateFlow<ReportView?> = _report.flatMapLatest { r ->
+        if (r == null) {
+            flowOf(null)
+        } else {
+            databases.db.tripEvents().observe(r.second).map { ReportView(r.first, it?.syncStatus ?: SyncStatus.PENDING) }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     fun reportEvent(kind: String) {
-        viewModelScope.launch { trips.reportEvent(kind) }
+        viewModelScope.launch {
+            val id = trips.reportEvent(kind) ?: return@launch
+            _report.value = kind to id
+        }
+    }
+
+    fun closeReport() {
+        _report.value = null
     }
 
     fun endTrip(confirmedWalkthrough: Boolean, onDone: () -> Unit) {

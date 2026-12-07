@@ -3,6 +3,12 @@
 **For:** the backend team (`tototwende-web`) and the product owner.
 **From:** the Android app work, 6 December 2026.
 **Status:** proposal. The app follows the current contract until this is agreed.
+**Update, 7 Dec 2026 (contract `af321b3`):** §1 is not in the contract yet (the manifest is still
+the trackable children only). §2 is partly adopted: card issue checks a coordinator's own handler
+PIN on the server (`POST /device/card-issue-sessions/{id}/claims`, `422` when the handler is not a
+coordinator), as release requests already did. There is still no `is_coordinator` on roster
+handlers and no general coordinator check, so the other field tools stay behind the PIN set on the
+tablet.
 
 Both changes come from building the bus tablet against the pinned contract
 (`android/contracts/openapi/api-v1.yaml`). I also checked the newer working copy in
@@ -98,6 +104,9 @@ Reuse the release-request model for field tools. Don't send any PIN hash to the 
 
 ### App side (ready to build once agreed)
 
+- **Built for card issue (7 Dec):** pick your name, enter your own PIN, the server checks it. A
+  handler who is not a coordinator sees "This person is not marked as a transport coordinator on
+  the dashboard. Ask the school office."
 - The field-tools sign-in becomes: pick your name (coordinators only), enter your PIN.
 - The PIN set on the tablet stays only in field-test builds, until the endpoint exists.
 

@@ -119,4 +119,7 @@
     <string name="home_other_afternoon">This afternoon: %1$s</string>
     <string name="signin_demo_phone">Demo: the number is filled in. Press Send code.</string>
     <string name="signin_demo_code">Demo: the code is %1$s. No SMS is sent.</string>
+    <string name="home_eta_at">The bus is on its way. Expected at %1$s at %2$s.</string>
+    <string name="home_eta_around">The bus is on its way. Expected at %1$s around %2$s.</string>
+    <string name="state_waiting">Not on the bus yet</string>
 </resources>

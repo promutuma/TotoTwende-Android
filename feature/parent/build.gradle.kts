@@ -24,6 +24,7 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.hilt.navigation.compose)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.play.services.auth.api.phone)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

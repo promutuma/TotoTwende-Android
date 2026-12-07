@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:BusHomeScreen.kt$!(status.gpsOn &amp;&amp; status.gpsPermission) || (status.nfc != NfcState.ON &amp;&amp; !state.debug)</ID>
+    <ID>ComplexCondition:Csv.kt$Csv.Companion$value.any { it == ',' || it == '"' || it == '\n' || it == '\r' }</ID>
+    <ID>CyclomaticComplexMethod:DemoServer.kt$DemoServer$private fun device(verb: String, p: String, q: Map&lt;String, String&gt;, b: JsonObject, bearer: String?): Pair&lt;Int, JsonElement?&gt;</ID>
+    <ID>CyclomaticComplexMethod:DemoServer.kt$DemoServer$private fun parent(verb: String, p: String, q: Map&lt;String, String&gt;, b: JsonObject, bearer: String?): Pair&lt;Int, JsonElement?&gt;</ID>
+    <ID>CyclomaticComplexMethod:TripRepository.kt$TripRepository$suspend fun start(route: RouteSummary, direction: String, handler: TabletHandler, pin: String): StartOutcome</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:NfcTestScreen.kt$val (background, content, icon, text) = when (state.signal) { null -&gt; TapLook(Color.Transparent, Color.White, DsR.drawable.ms_contactless, stringResource(R.string.tap_card_now)) TapSignal.OK -&gt; TapLook( BrandColors.TwendeGreen, Color.White, DsR.drawable.ms_check_circle, stringResource(R.string.tap_ok, (last as? NfcAttempt.Read)?.read?.readMillis ?: 0.0), ) TapSignal.FAILED -&gt; TapLook( BrandColors.Error, Color.White, DsR.drawable.ms_cancel, stringResource(R.string.tap_failed, (last as? NfcAttempt.Read)?.read?.error.orEmpty()), ) TapSignal.RANDOM_UID -&gt; TapLook(BrandColors.Error, Color.White, DsR.drawable.ms_error, stringResource(R.string.tap_random_uid)) TapSignal.MISSED -&gt; TapLook(BrandColors.Amber, BrandColors.NightNavy, DsR.drawable.ms_do_not_disturb_on, stringResource(R.string.tap_missed_recorded)) }</ID>
+    <ID>LongMethod:DemoServer.kt$DemoServer$private fun device(verb: String, p: String, q: Map&lt;String, String&gt;, b: JsonObject, bearer: String?): Pair&lt;Int, JsonElement?&gt;</ID>
+    <ID>LoopWithTooManyJumpStatements:ContractDriftTest.kt$ContractDriftTest$for</ID>
+    <ID>MatchingDeclarationName:Demo.kt$DemoKind</ID>
+    <ID>MatchingDeclarationName:Home.kt$HomeViewModel : ViewModel</ID>
+    <ID>NestedBlockDepth:DemoServer.kt$DemoServer$private fun parent(verb: String, p: String, q: Map&lt;String, String&gt;, b: JsonObject, bearer: String?): Pair&lt;Int, JsonElement?&gt;</ID>
+    <ID>ReturnCount:DemoServer.kt$DemoServer$private fun device(verb: String, p: String, q: Map&lt;String, String&gt;, b: JsonObject, bearer: String?): Pair&lt;Int, JsonElement?&gt;</ID>
+    <ID>ReturnCount:DemoServer.kt$DemoServer$private fun parent(verb: String, p: String, q: Map&lt;String, String&gt;, b: JsonObject, bearer: String?): Pair&lt;Int, JsonElement?&gt;</ID>
+    <ID>SwallowedException:FieldTestApi.kt$FieldTestApi.Companion$e: kotlinx.serialization.SerializationException</ID>
+    <ID>SwallowedException:GpsTestViewModel.kt$GpsTestViewModel$e: Exception</ID>
+    <ID>SwallowedException:ResultsViewModel.kt$ResultsViewModel$e: Exception</ID>
+    <ID>SwallowedException:RouteRecorder.kt$RouteRecorder$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:DemoServer.kt$DemoServer$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:GpsTestViewModel.kt$GpsTestViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ResultsViewModel.kt$ResultsViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:RouteRecorder.kt$RouteRecorder$e: Exception</ID>
+    <ID>UnusedParameter:HomeScreen.kt$state: HomeUiState</ID>
+    <ID>UnusedParameter:ParentNavigation.kt$onLeft: () -&gt; Unit</ID>
+  </CurrentIssues>
+</SmellBaseline>

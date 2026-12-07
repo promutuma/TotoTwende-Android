@@ -2,6 +2,9 @@ package com.eelam.tototwende.core.network.demo
 
 import com.eelam.tototwende.core.network.ApiResult
 import com.eelam.tototwende.core.network.BusApi
+import com.eelam.tototwende.core.network.CardIssueClaimRequest
+import com.eelam.tototwende.core.network.CardReadRequest
+import com.eelam.tototwende.core.network.TripEventRequest
 import com.eelam.tototwende.core.network.ConsentRequest
 import com.eelam.tototwende.core.network.EnrolOutcome
 import com.eelam.tototwende.core.network.EnrolRequest
@@ -82,5 +85,27 @@ class DemoServerTest {
         )
         assertEquals("pin_invalid", (api.startTrip(start("000000")) as ApiResult.Failed).code)
         assertEquals(tripId, (api.startTrip(start(DemoServer.PIN)) as ApiResult.Ok).body.tripId)
+
+        // A delay report on the running trip, and its replay.
+        val event = TripEventRequest(clientEventId = UUID.randomUUID().toString(), kind = TripEventRequest.DELAY, deviceTime = Instant.now().toString())
+        val first = api.tripEvent(tripId, event) as ApiResult.Ok
+        assertEquals(201, first.status)
+        assertEquals("duplicate", (api.tripEvent(tripId, event) as ApiResult.Ok).body.status)
+    }
+
+    @Test
+    fun coordinatorClaimsCardIssueAndSendsCards() = runTest {
+        val enrolled = FieldTestApi.enrol(DEMO_BASE_URL, EnrolRequest(code = DemoServer.ENROLMENT_CODE, model = "test", appVersion = "test"), "test")
+        val api = BusApi(UploadTarget(DEMO_BASE_URL, (enrolled as EnrolOutcome.Enrolled).response.token), "test")
+        val session = (api.cardIssueSessions() as ApiResult.Ok).body.data.single()
+        assertEquals(DemoServer.ISSUE_CODE, session.code)
+
+        val read = CardReadRequest(session.id, "04a1b2c3d4e5f6")
+        assertEquals(403, (api.cardRead(read) as ApiResult.Failed).status)
+        assertEquals("pin_invalid", (api.claimCardIssueSession(session.id, CardIssueClaimRequest("h1", "000000")) as ApiResult.Failed).code)
+        assertEquals("claimed", (api.claimCardIssueSession(session.id, CardIssueClaimRequest("h1", DemoServer.PIN)) as ApiResult.Ok).body.status)
+        assertEquals(202, (api.cardRead(read) as ApiResult.Ok).status)
+        val closed = api.cardRead(CardReadRequest(UUID.randomUUID().toString(), "04a1b2c3d4e5f6")) as ApiResult.Failed
+        assertEquals("issue_session_closed", closed.code)
     }
 }

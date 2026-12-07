@@ -116,13 +116,21 @@ private fun CheckStep(state: BusSetupUiState, viewModel: BusSetupViewModel, onCa
             right = {
                 PanelLabel(stringResource(R.string.setup_requirements))
                 CheckItem(level(c.androidVersionOk), stringResource(R.string.setup_req_android), body = stringResource(R.string.setup_req_android_body))
-                CheckItem(level(c.nfcPresent && state.nfcOn), stringResource(R.string.setup_req_nfc), body = stringResource(if (c.nfcPresent) R.string.setup_req_nfc_off else R.string.setup_req_nfc_none)) {
+                CheckItem(
+                    level(c.nfcPresent && state.nfcOn),
+                    stringResource(R.string.setup_req_nfc),
+                    body = stringResource(if (c.nfcPresent) R.string.setup_req_nfc_off else R.string.setup_req_nfc_none),
+                ) {
                     if (c.nfcPresent && !state.nfcOn) {
                         KioskButton(stringResource(R.string.setup_open_nfc), { context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) })
                     }
                 }
                 CheckItem(level(c.gnssPresent), stringResource(R.string.setup_req_gps))
-                CheckItem(level(c.locationOn && state.locationPermission), stringResource(R.string.setup_req_location), body = stringResource(R.string.setup_req_location_body)) {
+                CheckItem(
+                    level(c.locationOn && state.locationPermission),
+                    stringResource(R.string.setup_req_location),
+                    body = stringResource(R.string.setup_req_location_body),
+                ) {
                     if (!state.locationPermission) {
                         KioskButton(stringResource(R.string.setup_allow_location), {
                             permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
@@ -161,7 +169,11 @@ private fun EnrolStep(state: BusSetupUiState, viewModel: BusSetupViewModel) {
                     supportingText = if (state.codeError) ({ Text(stringResource(R.string.setup_code_error)) }) else null,
                     singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(fontSize = 28.sp, fontFamily = Poppins, letterSpacing = 4.sp),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters,
+                        autoCorrectEnabled = false,
+                        keyboardType = KeyboardType.Ascii,
+                    ),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(

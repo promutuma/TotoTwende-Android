@@ -148,3 +148,28 @@ data class ConsentState(
     @SerialName("notice_version") val noticeVersion: String?,
     val at: String,
 )
+
+/**
+ * GET /parent/children/{student_id}/live: one class for both branches of ChildLive (the
+ * contract branches on `trip_active`). The app reads the ETA and the child's state only;
+ * it never reads the bus position (no map yet, and coordinates are kept off the phone).
+ */
+@Serializable
+data class ChildLive(
+    @SerialName("trip_active") val tripActive: Boolean,
+    @SerialName("trip_id") val tripId: String? = null,
+    val eta: Eta? = null,
+    @SerialName("child_state") val childState: String? = null,
+) {
+    @Serializable
+    data class Eta(
+        @SerialName("stop_name") val stopName: String,
+        @SerialName("eta_at") val etaAt: String,
+        /** normal or low (show "around"). */
+        val confidence: String,
+    )
+
+    companion object {
+        const val CONFIDENCE_LOW = "low"
+    }
+}

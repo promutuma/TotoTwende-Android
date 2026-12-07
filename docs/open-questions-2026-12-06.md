@@ -17,10 +17,15 @@ to keep going, the choice is noted. Each one is easy to change.
    Should the school set it from the dashboard instead (part of `GET /device/config`)?
    **Recommended:** coordinators are handlers marked on the dashboard, checked by the server, as
    the newer contract already does for release requests. See `contract-change-proposal-2026-12-06.md` (§2).
-3. **Delay, breakdown and emergency reports are not sent.** Their endpoint is planned for S3. The
-   tablet stores them, and the screens say plainly that the school is not alerted automatically
-   yet. For the field tests, should Emergency also offer a "Call the school office" button using
-   the office number?
+   **Partly settled on 7 Dec (Q21):** the contract at `af321b3` marks coordinators on the
+   dashboard and checks them on the server when a card issue session is claimed. Card issue uses
+   that. The field tools are still behind the local PIN, because the contract has no endpoint to
+   check a coordinator PIN outside card issue. Still open: move the field tools to the server
+   check too?
+3. **Delay, breakdown and emergency reports.** **Done on 7 Dec:** they are now sent
+   (`POST /device/trips/{id}/events`, in the contract since `af321b3`), ahead of taps in the
+   queue, and the dialog shows whether the school has them. Still open: should Emergency also
+   offer a "Call the school office" button using the office number?
 4. **The privacy summary's points need sign-off.** These are: what we use, what we never do, who
    can see it, how long we keep it (bus locations 30 days, taps for the school year), and your
    choice. I wrote them from the developer notes. The retention periods in particular must match
@@ -50,14 +55,24 @@ to keep going, the choice is noted. Each one is easy to change.
 8. **The real backend was not tested.** `tototwende-web` did not build locally on 6 Dec: `go run .`
    reported missing `go.sum` entries for the webauthn packages. That comes from in-progress passkey
    work in the other session, so I did not touch `web-engine`. Everything was checked against
-   `tools/mock_backend.py`, which follows the pinned contract. The first run against the real
-   server is the next thing to do.
+   `tools/mock_backend.py`, which follows the pinned contract. **7 Dec:** `go build` now finishes
+   without errors, but the server has not been run with a database yet. The first run against the
+   real server is still the next thing to do.
 9. **Push notifications** need a Firebase project and `google-services.json`. The notification
    preference switches are already saved to the server.
-10. **Live bus map:** `/live` is planned (S3). Home says "The bus is on its way" while a trip runs.
+10. **Live bus map.** **Partly done on 7 Dec:** `GET /parent/children/{id}/live` is in the
+    contract. While a trip runs, home shows the expected time at the child's stop ("Expected at
+    Adams Arcade at 5:07 PM", or "around" when the server's confidence is low), checked every
+    15 s while the screen is open. There is no map yet. **Note:** the consent screen's text from
+    the server mentions "The bus on a map", which the app does not show. Either the text or the
+    app should change.
 11. **The Kiswahili needs a native-speaker review** (spreadsheet ready:
    `translation/kiswahili-review-2026-12-06.xlsx`; regenerate with `python tools/export_strings.py . <out.xlsx>`), especially the 110 new parent-mode strings and
    the new bus-mode strings. They are drafts.
+12. **The SMS app hash.** The sign-in code now fills itself in (SMS Retriever), but only when the
+    server's SMS ends with the app's 11-character hash. It depends on the signing key: the debug
+    build's is `iqFNgjhZ979`. Once the release key (or Play App Signing) is settled, run
+    `python tools/sms_app_hash.py --cert <certificate>` and give the result to the server team.
 
 ## Notes from testing (no decision needed)
 
@@ -71,6 +86,11 @@ to keep going, the choice is noted. Each one is easy to change.
   While it is open, `lintDebug` and `assembleRelease` fail on that module with "file in use".
   Close Android Studio, or run `assembleRelease -x :core:designsystem:lintVitalAnalyzeRelease`.
   That module did not change tonight.
+- **Location switched on while the bus home is open** shows only after the app is resumed
+  (switch away and back). Permission changes are picked up the same way.
+- **Fixed during the emulator run on 7 Dec:** the card issue list clipped after one card, and the
+  big result text overlapped itself on a phone-sized screen. The Field tools footer still said the
+  coordinator PIN and movement lock were missing. All fixed.
 - **Fixed during the emulator run:**
   - Release builds failed every API call. R8 stripped the generic signatures Retrofit needs. Fixed
     with rules in `core/network/consumer-rules.pro`. This also affected the field-test uploads in

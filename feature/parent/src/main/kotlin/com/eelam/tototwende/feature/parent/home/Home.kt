@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +34,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -41,6 +45,7 @@ import com.eelam.tototwende.core.designsystem.BrandColors
 import com.eelam.tototwende.core.designsystem.Poppins
 import com.eelam.tototwende.core.network.ApiResult
 import com.eelam.tototwende.core.network.Child
+import com.eelam.tototwende.core.network.ChildLive
 import com.eelam.tototwende.feature.parent.R
 import com.eelam.tototwende.feature.parent.data.ChildrenRepository
 import com.eelam.tototwende.feature.parent.data.ChildrenSnapshot
@@ -53,8 +58,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.DateFormat
+import java.time.Instant
 import java.time.LocalTime
 import java.util.Date
 import javax.inject.Inject
@@ -63,7 +70,7 @@ import com.eelam.tototwende.core.designsystem.R as DsR
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val children: ChildrenRepository,
-    session: ParentSession,
+    private val session: ParentSession,
 ) : ViewModel() {
     val snapshot: StateFlow<ChildrenSnapshot?> = children.snapshot
     val guardian = session.guardian
@@ -76,6 +83,30 @@ class HomeViewModel @Inject constructor(
     private val _offline = MutableStateFlow(false)
     val offline: StateFlow<Boolean> = _offline.asStateFlow()
 
+    private val _live = MutableStateFlow<Map<String, ChildLive>>(emptyMap())
+
+    /** Live view of each child on a running trip (ETA to their stop), by student id. */
+    val live: StateFlow<Map<String, ChildLive>> = _live.asStateFlow()
+
+    /**
+     * While Home is shown: every 15 s, the live view of each child whose trip runs (the
+     * contract asks for 10 to 15 s until its WebSocket ships). When a trip has ended, the
+     * list is fetched again so the card shows the final state.
+     */
+    suspend fun pollLive() {
+        while (true) {
+            val running = snapshot.value?.children.orEmpty().filter { it.tripActive && it.consentStatus == Child.CONSENT_ACTIVE }
+            val next = mutableMapOf<String, ChildLive>()
+            for (child in running) {
+                val result = session.call { live(child.studentId) }
+                if (result is ApiResult.Ok) next[child.studentId] = result.body
+            }
+            _live.value = next
+            if (next.values.any { !it.tripActive }) children.refresh()
+            delay(LIVE_POLL_MS)
+        }
+    }
+
     fun refresh() {
         if (_refreshing.value) return
         _refreshing.value = true
@@ -84,6 +115,10 @@ class HomeViewModel @Inject constructor(
             _offline.value = result !is ApiResult.Ok
             _refreshing.value = false
         }
+    }
+
+    private companion object {
+        const val LIVE_POLL_MS = 15_000L
     }
 }
 
@@ -103,9 +138,14 @@ fun ParentHomeScreen(
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val offline by viewModel.offline.collectAsStateWithLifecycle()
     val guardian by viewModel.guardian.collectAsStateWithLifecycle()
+    val live by viewModel.live.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
         onPauseOrDispose { }
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.pollLive() }
     }
     ParentScaffold(
         title = guardian?.displayName?.takeIf { it.isNotBlank() }?.let { stringResource(R.string.home_greeting, it.substringBefore(' ')) }
@@ -118,7 +158,11 @@ fun ParentHomeScreen(
     ) { padding ->
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize().padding(padding)) {
             val list = snapshot?.children.orEmpty()
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 if (offline && snapshot != null) {
                     item {
                         ErrorNote(stringResource(R.string.home_offline, timeText(snapshot!!.fetchedAt)), warning = true)
@@ -131,7 +175,13 @@ fun ParentHomeScreen(
                     item { NoChildren(viewModel.phone, viewModel::refresh) }
                 }
                 items(list, key = { it.studentId }) { child ->
-                    ChildCard(child, offline, onClick = { onChild(child.studentId) }, onConsent = { onConsent(child.studentId) })
+                    ChildCard(
+                        child,
+                        offline,
+                        eta = live[child.studentId]?.takeIf { it.tripActive }?.eta,
+                        onClick = { onChild(child.studentId) },
+                        onConsent = { onConsent(child.studentId) },
+                    )
                 }
             }
         }
@@ -150,7 +200,7 @@ private fun NoChildren(phone: String?, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun ChildCard(child: Child, offline: Boolean, onClick: () -> Unit, onConsent: () -> Unit) {
+private fun ChildCard(child: Child, offline: Boolean, eta: ChildLive.Eta?, onClick: () -> Unit, onConsent: () -> Unit) {
     val live = child.tripActive && child.consentStatus == Child.CONSENT_ACTIVE
     Card(
         onClick = onClick,
@@ -180,7 +230,8 @@ private fun ChildCard(child: Child, offline: Boolean, onClick: () -> Unit, onCon
             val pmNow = LocalTime.now().hour >= 12 && child.today.pm != Child.NO_TRIP
             val main = if (pmNow) child.today.pm else child.today.am
             val (icon, tint) = stateLook(main)
-            StateChip(stateText(main), icon, tint)
+            // While the trip runs, "not started yet" would contradict "the bus is on its way".
+            StateChip(if (live && main == Child.SCHEDULED) stringResource(R.string.state_waiting) else stateText(main), icon, tint)
             // The chip shows the trip that matters now; this line the other one of the day.
             Text(
                 if (pmNow) stringResource(R.string.home_other_morning, stateText(child.today.am))
@@ -190,7 +241,11 @@ private fun ChildCard(child: Child, offline: Boolean, onClick: () -> Unit, onCon
             )
             if (live) {
                 Text(
-                    stringResource(if (offline) R.string.home_live_needs_internet else R.string.home_trip_running),
+                    when {
+                        offline -> stringResource(R.string.home_live_needs_internet)
+                        eta != null -> etaText(eta)
+                        else -> stringResource(R.string.home_trip_running)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = BrandColors.TwendeGreen,
                 )
@@ -201,6 +256,18 @@ private fun ChildCard(child: Child, offline: Boolean, onClick: () -> Unit, onCon
             }
         }
     }
+}
+
+/** "Expected at Adams Arcade at 07:12", or "around" when the server is unsure. */
+@Composable
+private fun etaText(eta: ChildLive.Eta): String {
+    val at = runCatching { timeText(Instant.parse(eta.etaAt).toEpochMilli()) }.getOrNull()
+        ?: return stringResource(R.string.home_trip_running)
+    return stringResource(
+        if (eta.confidence == ChildLive.CONFIDENCE_LOW) R.string.home_eta_around else R.string.home_eta_at,
+        eta.stopName,
+        at,
+    )
 }
 
 @Composable

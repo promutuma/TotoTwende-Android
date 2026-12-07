@@ -84,5 +84,7 @@ fun NavGraphBuilder.onboardingGraph(
             onBack = if (firstRun) null else ({ nav.popBackStack() }),
         )
     }
-    chooserScreen(onParent = onParent, onBusTablet = onBusTablet, notice = chooserNotice, onFieldTests = onFieldTests, onDemo = onDemo, onHowItWorks = { nav.navigate(HOW_IT_WORKS) { launchSingleTop = true } })
+    chooserScreen(onParent = onParent, onBusTablet = onBusTablet, notice = chooserNotice, onFieldTests = onFieldTests, onDemo = onDemo, onHowItWorks = {
+        nav.navigate(HOW_IT_WORKS) { launchSingleTop = true }
+    })
 }

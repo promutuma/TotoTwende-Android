@@ -26,6 +26,16 @@ class BusApi(target: UploadTarget, appVersion: String, client: OkHttpClient = Ap
 
     suspend fun heartbeat(body: Heartbeat): ApiResult<Unit> = ApiClient.call { service.heartbeat(body) }
 
+    suspend fun tripEvent(tripId: String, body: TripEventRequest): ApiResult<IngestAck> =
+        ApiClient.call { service.tripEvent(tripId, body) }
+
+    suspend fun cardIssueSessions(): ApiResult<CardIssueSessionList> = ApiClient.call { service.cardIssueSessions() }
+
+    suspend fun claimCardIssueSession(sessionId: String, body: CardIssueClaimRequest): ApiResult<CardIssueClaim> =
+        ApiClient.call { service.claimCardIssueSession(sessionId, body) }
+
+    suspend fun cardRead(body: CardReadRequest): ApiResult<Unit> = ApiClient.call { service.cardRead(body) }
+
     companion object {
         /** The trip already active on this bus, from a 409 `trip_already_active` body. */
         fun conflictTripId(failed: ApiResult.Failed): String? = failed.rawBody?.let { raw ->

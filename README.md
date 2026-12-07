@@ -36,7 +36,7 @@ Docs in this repository:
 
 On top of the Phase 0 field-test build, both modes now work end to end against
 [tools/mock_backend.py](tools/mock_backend.py), a contract-shaped mock. They have **not** been run
-against `tototwende-web` yet: its local server did not build on 6 Dec 2026.
+against `tototwende-web` yet. The contract pin is `tototwende-web@af321b3` (7 Dec 2026).
 
 **Done**
 
@@ -52,8 +52,11 @@ against `tototwende-web` yet: its local server did not build on 6 Dec 2026.
   - The trip: big tap results, counters, next stop, manifest, manual marks (when the school allows
     them and the bus is stopped), delay and breakdown reports, emergency (press and hold), and the
     end-of-trip seat check with the children still on board listed.
+  - Reports (delay, breakdown, emergency) are sent to the school dashboard
+    (`POST /device/trips/{id}/events`), ahead of taps in the queue. The dialog shows "Sent",
+    "Waiting for network" or "Refused".
   - Offline first: SQLCipher Room database and an ordered upload queue per trip (start, taps,
-    pings, end) on WorkManager.
+    events, taps, pings, end) on WorkManager.
   - A foreground location service during trips, heartbeats, and a roster refresh every 5 minutes.
   - Revocation wipe: back to the chooser, with a notice. It also stops a running trip's
     location service.
@@ -63,33 +66,40 @@ against `tototwende-web` yet: its local server did not build on 6 Dec 2026.
     again after a reboot. Diagnostics shows the lock and restart status.
   - The field tools sit behind the coordinator PIN. "Simulate tap" is in debug builds and the demo
     only.
+  - **Card issue** (Field tools, then Issue cards): pick the office's open session by its 4-digit
+    code, a transport coordinator claims it with their PIN, then each new card tapped goes to the
+    office browser. The tablet shows only the last 4 characters of each UID and keeps none.
 - **Demo mode:** "Try a demo with sample data" on the chooser runs parent or bus mode on sample
   data answered inside the app (`core/network/demo/DemoServer.kt`). No server, PC or SMS is needed.
   An amber Demo bar stays at the top. "Leave demo" erases everything the demo created. The link
   shows in debug builds, and in release builds made with `-Pdemo=true`.
 - **Parent mode**
-  - Phone number, then the SMS code (re-verification each term).
+  - Phone number, then the SMS code (re-verification each term). The code fills itself in
+    (SMS Retriever, no SMS permission) when the SMS ends with the app hash: see
+    [tools/sms_app_hash.py](tools/sms_app_hash.py).
   - Privacy notice, then consent for each child.
   - Home: one card per child, with "No tap recorded" and never "absent". The last known list is
-    shown offline. Pull to refresh.
+    shown offline. Pull to refresh. While a trip runs, the card shows the expected time at the
+    child's stop (`GET /parent/children/{id}/live`, every 15 s while the screen is open).
   - History: 30 days, with manual and late taps labelled. Consent can be withdrawn there.
   - Account: notification preferences, language, the school office line, privacy, sign out (this
     phone or every phone), and "Use this device as a school bus tablet".
-- **API:** 23 endpoints. `ContractDriftTest` checks verbs, paths, parameters, bodies, responses,
+- **API:** 28 endpoints. `ContractDriftTest` checks verbs, paths, parameters, bodies, responses,
   enums and limits against the pinned contract.
 - **Release builds:** R8 rules in `core/network/consumer-rules.pro`. Without them every release
   call failed as "offline".
+- **Code style and UI tests:** ktlint and detekt (`./gradlew ktlintCheck detekt`), Robolectric and
+  Compose UI tests next to the unit tests.
 
 **Not yet**
 
-- Push notifications (FCM: no `google-services.json` yet). The live bus map (`/live` is planned for
-  S3 in the contract).
-- Delay, breakdown and emergency reports are stored on the tablet only. The endpoint is planned for
-  S3, so the screens say the school is not alerted automatically yet.
-- Card issue mode (`POST /device/card-reads`), SMS Retriever autofill. The tablet lock still has to
-  be tried with EELAM's Android Management API policy on a real tablet (only screen pinning and
-  a lab device owner were tried, on the emulator).
-- Native-speaker review of the Kiswahili. ktlint, detekt, Robolectric and Compose UI tests.
+- Push notifications (FCM: no `google-services.json` yet). A bus map for parents: the app shows
+  only the expected time, although `/live` also returns the bus position.
+- A run against the real `tototwende-web` server.
+- The tablet lock still has to be tried with EELAM's Android Management API policy on a real
+  tablet (only screen pinning and a lab device owner were tried, on the emulator). Card issue has
+  only been tried with "Simulate a card", not a real NFC card.
+- Native-speaker review of the Kiswahili.
 
 Open questions for the lead: [docs/open-questions-2026-12-06.md](docs/open-questions-2026-12-06.md).
 
@@ -120,15 +130,19 @@ features depend only on `core/*`; the application ID is set only in `build-logic
 ## Build and test
 
 ```
-./gradlew test lintDebug assembleDebug assembleRelease
+./gradlew ktlintCheck detekt test lintDebug assembleDebug assembleRelease
 ```
 
-- Gradle 9.6, AGP 9.5, Kotlin 2.2, JDK 17+ (Android Studio's JBR works). compileSdk and targetSdk 37,
+- `./gradlew ktlintFormat` fixes most style findings. Rules: `.editorconfig` and
+  `config/detekt/detekt.yml`; `config/detekt/baseline.xml` holds findings older than the check.
+  ktlint and detekt run as command-line tools on a JDK 21 toolchain (Gradle downloads it if needed).
+- Gradle 9.9, AGP 9.5, Kotlin 2.2, JDK 17+ (Android Studio's JBR works). compileSdk and targetSdk 37,
   minSdk 26; bus mode refuses Android 9 and below at runtime (`07-android-apps.md` §1.5).
 - **Contract pin:** `contracts/` holds the pinned `tototwende-web` API contract; `ContractDriftTest`
   fails `test` when the app's request/response models drift from it. Moving the pin:
   [contracts/README.md](contracts/README.md).
-- **CI:** `.github/workflows/ci.yml` runs the command above on every push and pull request.
+- **CI:** `.github/workflows/ci.yml` runs the command above on every push and pull request, then
+  builds the demo and field-tools release (`-Pdemo=true -PfieldTools=true`).
 - **No-camera guard (N1):** every assemble, bundle, install and check fails if the merged manifest
   has `CAMERA` or a dependency pulls in CameraX or ML Kit barcode.
 - `./gradlew installDebug` installs on **every** connected device; use `adb -s <serial> install`
@@ -159,6 +173,11 @@ or in bus setup. On the Android 17 emulator image the app's own traffic to `10.0
 - Parent: phone `0712 345 678`, code `123456`.
 - Bus: any 8-character enrolment code (for example `DEMO2026`), handler PIN `123456`, then use
   "Simulate tap" on the trip screen.
+- Card issue: Field tools, then Issue cards, session `4821`. Mary W. (`123456`) is a coordinator,
+  John K. is not. `curl localhost:8090/mock/close-issue` ends the session (a new one opens).
+- SMS autofill on the emulator: `adb emu sms send 40404 "TotoTwende: your code is 123456.
+iqFNgjhZ979"`
+  (the debug build's hash).
 - `curl localhost:8090/mock/revoke` shows the revocation wipe on the tablet's next call.
   `/mock/unrevoke` undoes it.
 - **Tablet lock on a lab tablet or emulator:** a debug build can be made device owner with

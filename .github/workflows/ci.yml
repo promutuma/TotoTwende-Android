@@ -21,12 +21,22 @@ jobs:
             - uses: actions/setup-java@v4
               with:
                   distribution: temurin
-                  java-version: 17
+                  # 17 builds the app; 21 runs ktlint and detekt (the style tools' toolchain).
+                  java-version: |
+                      21
+                      17
             - uses: gradle/actions/setup-gradle@v4
+            # Code style first: it is the quickest to fail (.editorconfig, config/detekt).
+            # fromEnv lets Gradle find the JDK 21 setup-java installed (else it downloads one).
+            - run: ./gradlew ktlintCheck detekt -Porg.gradle.java.installations.fromEnv=JAVA_HOME_21_X64
             # test includes ContractDriftTest (core/network): fails if the app's device API
-            # models drift from the pinned contract in contracts/. Every assemble and check
-            # also runs the no-camera guard (N1). Release is unsigned here (no keystore).
+            # models drift from the pinned contract in contracts/, and the Robolectric and
+            # Compose UI tests. Every assemble and check also runs the no-camera guard (N1).
+            # Release is unsigned here (no keystore).
             - run: ./gradlew test lintDebug assembleDebug assembleRelease
+            # The two special release builds compile too: the demo for schools and funders
+            # (-Pdemo=true) and the field-test build (-PfieldTools=true), see README.
+            - run: ./gradlew :app:assembleRelease -Pdemo=true -PfieldTools=true
             - uses: actions/upload-artifact@v4
               if: failure()
               with:

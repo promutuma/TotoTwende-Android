@@ -1,5 +1,6 @@
 package com.eelam.tototwende.feature.bus.trip
 
+import com.eelam.tototwende.core.database.bus.SyncStatus
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -92,7 +93,7 @@ fun TripScreen(
     val seq by viewModel.tapSeq.collectAsStateWithLifecycle()
     val ended by viewModel.tripEnded.collectAsStateWithLifecycle(initialValue = false)
     var simulate by rememberSaveable { mutableStateOf(false) }
-    var eventDone by rememberSaveable { mutableStateOf<String?>(null) }
+    val report by viewModel.report.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     KeepScreenOn()
@@ -153,8 +154,13 @@ fun TripScreen(
                 }
                 KioskButton(stringResource(R.string.trip_manifest), onManifest, Modifier.fillMaxWidth(), icon = DsR.drawable.ms_list_alt)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KioskButton(stringResource(R.string.trip_delay), { viewModel.reportEvent("delay"); eventDone = "delay" }, Modifier.weight(1f), icon = DsR.drawable.ms_schedule)
-                    KioskButton(stringResource(R.string.trip_breakdown), { viewModel.reportEvent("breakdown"); eventDone = "breakdown" }, Modifier.weight(1f), icon = DsR.drawable.ms_warning)
+                    KioskButton(stringResource(R.string.trip_delay), { viewModel.reportEvent("delay") }, Modifier.weight(1f), icon = DsR.drawable.ms_schedule)
+                    KioskButton(
+                        stringResource(R.string.trip_breakdown),
+                        { viewModel.reportEvent("breakdown") },
+                        Modifier.weight(1f),
+                        icon = DsR.drawable.ms_warning,
+                    )
                 }
                 KioskButton(
                     stringResource(R.string.trip_end),
@@ -164,7 +170,7 @@ fun TripScreen(
                     style = KioskButtonStyle.YELLOW,
                     enabled = !state.moving,
                 )
-                EmergencyButton(onTriggered = { viewModel.reportEvent("emergency"); eventDone = "emergency" })
+                EmergencyButton(onTriggered = { viewModel.reportEvent("emergency") })
                 if (state.debug) {
                     KioskButton(stringResource(R.string.trip_simulate_tap), { simulate = true }, Modifier.fillMaxWidth(), icon = DsR.drawable.ms_touch_app)
                 }
@@ -182,12 +188,22 @@ fun TripScreen(
             onDismiss = { simulate = false },
         )
     }
-    eventDone?.let { kind ->
+    report?.let { shown ->
+        val emergency = shown.kind == "emergency"
         AlertDialog(
-            onDismissRequest = { eventDone = null },
-            title = { Text(stringResource(if (kind == "emergency") R.string.event_emergency_title else R.string.event_saved_title)) },
-            text = { Text(stringResource(if (kind == "emergency") R.string.event_emergency_body else R.string.event_saved_body)) },
-            confirmButton = { TextButton(onClick = { eventDone = null }) { Text(stringResource(R.string.ok)) } },
+            onDismissRequest = viewModel::closeReport,
+            title = { Text(stringResource(if (emergency) R.string.event_emergency_title else R.string.event_saved_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(if (emergency) R.string.event_emergency_body else R.string.event_saved_body))
+                    when (shown.syncStatus) {
+                        SyncStatus.SYNCED -> InlineNote(stringResource(R.string.event_status_sent), StatusLevel.OK)
+                        SyncStatus.REJECTED -> InlineNote(stringResource(R.string.event_status_refused), StatusLevel.BAD)
+                        else -> InlineNote(stringResource(R.string.event_status_waiting), StatusLevel.WARN, icon = DsR.drawable.ms_cloud_upload)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = viewModel::closeReport) { Text(stringResource(R.string.ok)) } },
         )
     }
 }
@@ -222,7 +238,14 @@ private fun TapTarget(tap: TapView?, modifier: Modifier) {
                             tint = fg,
                         )
                         shown.name?.let { Text(it, fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 56.sp, color = fg) }
-                        Text(resultHeadline(shown), fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 32.sp, color = fg, textAlign = TextAlign.Center)
+                        Text(
+                            resultHeadline(shown),
+                            fontFamily = Poppins,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 32.sp,
+                            color = fg,
+                            textAlign = TextAlign.Center,
+                        )
                         shown.stopName?.let { Text(it, fontSize = 24.sp, color = fg) }
                         resultHelp(shown)?.let { Text(it, fontSize = 20.sp, color = fg, textAlign = TextAlign.Center) }
                     }
@@ -312,4 +335,3 @@ private fun SimulateTapDialog(riders: List<ManifestRow>, onPick: (String?) -> Un
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
-

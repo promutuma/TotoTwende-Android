@@ -108,7 +108,13 @@ fun DiagnosticsScreen(onBack: () -> Unit, viewModel: DiagnosticsViewModel = hilt
                 KeyValueRow(stringResource(R.string.diag_last_sync), sync.lastRunAt?.let(::timeText) ?: "–")
                 KeyValueRow(stringResource(R.string.diag_last_outcome), sync.lastOutcome?.let { outcomeText(it) } ?: "–", divider = sync.detail != null)
                 sync.detail?.let { KeyValueRow(stringResource(R.string.diag_detail), it, divider = false) }
-                KioskButton(stringResource(R.string.diag_sync_now), viewModel::syncNow, Modifier.fillMaxWidth(), icon = DsR.drawable.ms_sync, style = KioskButtonStyle.GO)
+                KioskButton(
+                    stringResource(R.string.diag_sync_now),
+                    viewModel::syncNow,
+                    Modifier.fillMaxWidth(),
+                    icon = DsR.drawable.ms_sync,
+                    style = KioskButtonStyle.GO,
+                )
             },
             right = {
                 PanelLabel(stringResource(R.string.diag_device))

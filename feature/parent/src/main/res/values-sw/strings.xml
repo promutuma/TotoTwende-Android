@@ -119,4 +119,7 @@
     <string name="home_other_afternoon">Mchana wa leo: %1$s</string>
     <string name="signin_demo_phone">Onyesho: namba imejazwa. Bonyeza Tuma msimbo.</string>
     <string name="signin_demo_code">Onyesho: msimbo ni %1$s. Hakuna SMS inayotumwa.</string>
+    <string name="home_eta_at">Basi liko njiani. Linatarajiwa %1$s saa %2$s.</string>
+    <string name="home_eta_around">Basi liko njiani. Linatarajiwa %1$s karibu saa %2$s.</string>
+    <string name="state_waiting">Bado hajapanda basi</string>
 </resources>

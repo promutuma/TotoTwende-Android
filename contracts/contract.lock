@@ -3,5 +3,5 @@
 # the app's models against the pinned file and that the file matches sha256.
 file=openapi/api-v1.yaml
 version=1.0.0-draft.2
-source_ref=tototwende-web@755dc09a2312716c4291f63ba7e8f02b94ff14f8
-sha256=0bee16f28f910df384cafacf3b45261b10ce34adccf4f1fcdaebec861b072f89
+source_ref=tototwende-web@af321b3
+sha256=e1a05240f807755170d326a24b8410d2df7310f16bd2d28e9411d2b0d38e024d

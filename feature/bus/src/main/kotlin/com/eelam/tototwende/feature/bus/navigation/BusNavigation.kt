@@ -4,6 +4,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
+import com.eelam.tototwende.feature.bus.cards.CardIssueScreen
 import com.eelam.tototwende.feature.bus.gpstest.GpsTestScreen
 import com.eelam.tototwende.feature.bus.home.HomeScreen
 import com.eelam.tototwende.feature.bus.nfctest.NfcTestScreen
@@ -38,6 +39,7 @@ private object Routes {
     const val ROUTE = "bus/route_recording"
     const val RESULTS = "bus/results"
     const val UPLOAD_SETTINGS = "bus/upload_settings"
+    const val CARD_ISSUE = "bus/card_issue"
 }
 
 /**
@@ -81,6 +83,7 @@ fun NavGraphBuilder.busGraph(nav: NavController) {
                 onOpenNfcTest = { nav.navigate(Routes.NFC_TEST) },
                 onOpenRouteRecording = { nav.navigate(Routes.ROUTE) { launchSingleTop = true } },
                 onOpenResults = { nav.navigate(Routes.RESULTS) },
+                onOpenCardIssue = { nav.navigate(Routes.CARD_ISSUE) },
                 onExit = { nav.popBackStack() },
             )
         }
@@ -94,5 +97,6 @@ fun NavGraphBuilder.busGraph(nav: NavController) {
             )
         }
         composable(Routes.UPLOAD_SETTINGS) { UploadSettingsScreen(onBack = { nav.popBackStack() }) }
+        composable(Routes.CARD_ISSUE) { CardIssueScreen(onBack = { nav.popBackStack() }) }
     }
 }

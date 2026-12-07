@@ -28,6 +28,10 @@ class AndroidComposeConventionPlugin : Plugin<Project> {
             add("implementation", libs.lib("androidx-compose-ui-tooling-preview"))
             add("implementation", libs.lib("androidx-compose-material3"))
             add("debugImplementation", libs.lib("androidx-compose-ui-tooling"))
+            // Compose UI tests on the JVM (Robolectric): createComposeRule() in src/test.
+            add("testImplementation", bom)
+            add("testImplementation", libs.lib("androidx-compose-ui-test-junit4"))
+            add("debugImplementation", libs.lib("androidx-compose-ui-test-manifest"))
         }
     }
 }

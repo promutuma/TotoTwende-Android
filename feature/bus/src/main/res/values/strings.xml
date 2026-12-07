@@ -234,7 +234,7 @@
     <string name="tool_route_detail">Ride the route and mark each stop. Admin checks it later.</string>
     <string name="tool_nfc_detail">200 taps per card type: read rate and read time.</string>
     <string name="tool_results_detail">Upload, export and check what was measured.</string>
-    <string name="menu_note">For EELAM coordinators during field tests. The coordinator PIN and movement lock are not in this field-test version.</string>
+    <string name="menu_note">For EELAM transport coordinators. They cannot be opened during a trip.</string>
     <plurals name="menu_check_failed">
         <item quantity="one">Tablet check: %d problem.</item>
         <item quantity="other">Tablet check: %d problems.</item>
@@ -426,10 +426,10 @@
     <string name="tap_no_consent">Not set up for tracking</string>
     <string name="tap_no_consent_help">Tell the school. The child can still ride.</string>
     <string name="trip_emergency_hold">Emergency: press and hold 3 s</string>
-    <string name="event_saved_title">Saved</string>
-    <string name="event_saved_body">Saved on this tablet. The school does not get it automatically yet: call the school office.</string>
+    <string name="event_saved_title">Report saved</string>
+    <string name="event_saved_body">The school dashboard shows it once it is sent. If children are waiting at stops, call the school office as well.</string>
     <string name="event_emergency_title">Emergency recorded</string>
-    <string name="event_emergency_body">CALL THE SCHOOL OFFICE NOW. This tablet does not alert the school automatically yet.</string>
+    <string name="event_emergency_body">CALL THE SCHOOL OFFICE NOW. The emergency also goes to the school dashboard, but do not wait for it.</string>
     <string name="manifest_counts">%1$d expected · %2$d on bus · %3$d dropped off</string>
     <string name="manifest_mark">Forgot card</string>
     <string name="manifest_mark_title">Mark %1$s by hand?</string>
@@ -485,4 +485,47 @@
     <string name="diag_restart_home">Opens again after a restart: TotoTwende is the home app.</string>
     <string name="diag_restart_no">Does not open by itself after a restart. Make TotoTwende the home app.</string>
     <string name="diag_choose_home">Choose the home app</string>
+    <string name="event_status_waiting">Waiting for a network. It is sent as soon as the tablet is online.</string>
+    <string name="event_status_sent">Sent. The school dashboard has it.</string>
+    <string name="event_status_refused">The school could not take it (the trip may have ended). Call the school office.</string>
+    <string name="cards_title">Issue cards</string>
+    <string name="cards_tool_detail">Send new cards to the school office, which links each one to a pupil.</string>
+    <string name="cards_tool_needs_enrol">Enrol this tablet first</string>
+    <string name="cards_not_enrolled">This tablet is not enrolled in a school yet. Card issue needs enrolment.</string>
+    <string name="cards_session_pill">Session %1$s</string>
+    <string name="cards_sessions">Open card sessions</string>
+    <string name="cards_loading">Looking for open sessions…</string>
+    <string name="cards_no_session">No card session is open. Ask the school office to open one on the dashboard Cards page, then refresh.</string>
+    <string name="cards_session_tile">Code %1$s · open until %2$s</string>
+    <string name="cards_how_title">How it works</string>
+    <string name="cards_how_body">1. The school office opens a card session on the dashboard Cards page. It shows a 4-digit code.
+2. Pick the session with the same code here.
+3. A transport coordinator enters their PIN.
+4. Tap each new card on this tablet. The office links it to a pupil on their screen.
+A session stays open for 10 minutes.</string>
+    <string name="cards_who">Transport coordinator</string>
+    <string name="cards_who_note">Only people marked as transport coordinators on the dashboard Handlers page can open card issue.</string>
+    <string name="cards_pin">Coordinator PIN</string>
+    <string name="cards_claim">Open card issue</string>
+    <string name="cards_claiming">Checking…</string>
+    <string name="cards_claim_locked">Too many wrong PINs. This person is locked for a while. Ask the school office.</string>
+    <string name="cards_claim_not_coordinator">This person is not marked as a transport coordinator on the dashboard. Ask the school office.</string>
+    <string name="cards_session_closed">The office\'s card session has ended. Ask them to open it again.</string>
+    <string name="cards_tap">Tap a new card</string>
+    <string name="cards_tap_hint">Hold it on the back of the tablet. The office sees it at once.</string>
+    <string name="cards_sent">Sent to the office</string>
+    <string name="cards_sent_help">The office now links this card to a pupil. Tap the next card.</string>
+    <string name="cards_offline">Not sent: no network</string>
+    <string name="cards_offline_help">Tap the same card again once the tablet is online.</string>
+    <string name="cards_bad_uid">Card not usable</string>
+    <string name="cards_bad_uid_help">This card gives a number TotoTwende cannot use. Put it aside and use another card.</string>
+    <string name="cards_closed_short">Session ended</string>
+    <string name="cards_taken_over">Moved to another tablet</string>
+    <string name="cards_taken_over_help">A coordinator opened this session on another tablet. Use that tablet, or open it here again.</string>
+    <string name="cards_refused">Not accepted</string>
+    <string name="cards_back_to_sessions">Back to the sessions</string>
+    <string name="cards_read_list">Cards sent: %1$d</string>
+    <string name="cards_read_none">No cards yet.</string>
+    <string name="cards_simulate">Simulate a card</string>
+    <string name="cards_done">Done</string>
 </resources>

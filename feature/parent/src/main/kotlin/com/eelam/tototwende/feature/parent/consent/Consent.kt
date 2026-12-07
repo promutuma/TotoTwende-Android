@@ -222,7 +222,11 @@ private fun ChildConsent(child: Child, state: ConsentUiState, onAnswer: (Boolean
     Point(DsR.drawable.ms_directions_bus, R.string.consent_see_taps_title, R.string.consent_see_taps_body)
     Point(DsR.drawable.ms_location_on, R.string.consent_see_bus_title, R.string.consent_see_bus_body)
     Point(DsR.drawable.ms_do_not_disturb_on, R.string.consent_never_title, R.string.consent_never_body)
-    Text(stringResource(R.string.consent_not_now_note, child.firstName), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        stringResource(R.string.consent_not_now_note, child.firstName),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     if (state.error) ErrorNote(stringResource(R.string.error_offline))
     Button(onClick = { onAnswer(true) }, enabled = !state.saving, modifier = Modifier.fillMaxWidth().height(52.dp)) {
         Text(stringResource(R.string.consent_yes, child.firstName))

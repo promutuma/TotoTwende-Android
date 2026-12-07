@@ -41,6 +41,21 @@ internal interface DeviceService {
     @POST("api/v1/device/heartbeat")
     suspend fun heartbeat(@Body body: Heartbeat): Response<Unit>
 
+    @POST("api/v1/device/trips/{trip_id}/events")
+    suspend fun tripEvent(@Path("trip_id") tripId: String, @Body body: TripEventRequest): Response<IngestAck>
+
+    @GET("api/v1/device/card-issue-sessions")
+    suspend fun cardIssueSessions(): Response<CardIssueSessionList>
+
+    @POST("api/v1/device/card-issue-sessions/{session_id}/claims")
+    suspend fun claimCardIssueSession(
+        @Path("session_id") sessionId: String,
+        @Body body: CardIssueClaimRequest,
+    ): Response<CardIssueClaim>
+
+    @POST("api/v1/device/card-reads")
+    suspend fun cardRead(@Body body: CardReadRequest): Response<Unit>
+
     @POST("api/v1/device/gps-tests")
     suspend fun gpsTest(@Body body: GpsTestRequest): Response<ResponseBody>
 
@@ -81,6 +96,9 @@ internal interface ParentService {
         @Query("cursor") cursor: String?,
         @Query("limit") limit: Int?,
     ): Response<ChildHistory>
+
+    @GET("api/v1/parent/children/{student_id}/live")
+    suspend fun live(@Path("student_id") studentId: String): Response<ChildLive>
 
     @GET("api/v1/parent/privacy-notice")
     suspend fun privacyNotice(@Query("lang") lang: String?, @Query("student_id") studentId: String?): Response<PrivacyNotice>

@@ -35,9 +35,11 @@ info:
           `duplicate`. Retry freely after a timeout.
         - Other mutating calls may send an `Idempotency-Key` header (planned).
         - The app sends `X-App-Version`, `X-App-Platform` and `X-App-Mode` (`parent` or `bus`); the
-          server may answer `426` with `code: app_update_required` (planned). A `/device/*` call with
-          `X-App-Mode: parent`, or a `/parent/*` call with `X-App-Mode: bus`, answers
-          `409 code: app_mode_mismatch` (planned).
+          server answers `426` with `code: app_update_required` when `X-App-Version` is below the
+          minimum for that mode (a missing or unparseable version is let through). A `/device/*` call
+          with `X-App-Mode: parent`, or a `/parent/*` call with `X-App-Mode: bus`, answers
+          `409 code: app_mode_mismatch` on every endpoint. A missing `X-App-Mode` is accepted for
+          now; once the server requires it, a call without it answers `426`.
         - `Accept-Language: en` or `sw` selects the language of human-readable messages.
         - Cursor pagination: `?cursor=&limit=` → `{ data: [...], next_cursor }`; `next_cursor` is
           null on the last page.
@@ -86,13 +88,18 @@ paths:
                 server stores only its SHA-256 hash. Store it in the Android Keystore-backed storage.
                 An invalid, expired or already used code answers `422` with the error on `code`
                 (the response does not say which of the three, so codes can't be probed).
-                Rate limited per client IP.
+                When the server limits enrolment to approved tablet models (`REQUIRE_APPROVED_DEVICE_MODEL`,
+                ops list O15), a `model` that is missing or not approved answers `422` with the error on
+                `model`, before the code is spent. Send `Build.MODEL` unchanged.
+                Rate limited per client IP. An install with a parent signed in answers
+                `409 install_in_parent_mode` (see `X-Install-Id`).
             x-status: implemented
             x-sprint: S1
             security: []
             parameters:
                 - $ref: '#/components/parameters/AppVersion'
                 - $ref: '#/components/parameters/AppPlatform'
+                - $ref: '#/components/parameters/InstallId'
             requestBody:
                 required: true
                 content:
@@ -111,6 +118,12 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/EnrolResponse'
+                '409':
+                    description: 'A parent is signed in on this install (`code: install_in_parent_mode`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
                 '422':
                     $ref: '#/components/responses/ValidationError'
                 '429':
@@ -307,8 +320,11 @@ paths:
             description: |
                 Emergency alerts school admins, the transport coordinator and EELAM support (push + SMS +
                 dashboard siren). It is **not** sent to parents automatically. `note` must not contain
-                child names. Idempotent on `client_event_id`.
-            x-status: planned
+                child names. Idempotent on `client_event_id`. Implemented now: the event is stored and
+                every school dashboard gets a `trip.event` (emergency is `critical`, breakdown `high`,
+                delay `normal`); staff push and SMS follow. An ended trip answers `409 trip_not_active`
+                (call the office instead).
+            x-status: implemented
             x-sprint: S3
             security:
                 - deviceToken: []
@@ -339,6 +355,12 @@ paths:
                     $ref: '#/components/responses/Forbidden'
                 '404':
                     $ref: '#/components/responses/NotFound'
+                '409':
+                    description: 'The trip has ended (`code: trip_not_active`).'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
                 '422':
                     $ref: '#/components/responses/ValidationError'
 
@@ -448,7 +470,7 @@ paths:
             description: |
                 Tablet pushes are data-only, see `TabletPush`. Stored with `owner_type = device`. One app
                 has one token per install: when the app switches mode it deletes its token and registers
-                a new one. A token registered here is removed from any guardian that held it (planned), so
+                a new one. A token registered here is removed from any guardian that held it, in every school, so
                 a former parent-mode install never gets parent alerts again.
             x-status: implemented
             x-sprint: S2
@@ -476,9 +498,12 @@ paths:
             description: |
                 A transport coordinator asks to release the tablet (decided 5 Dec 2026). A school admin
                 approves or rejects it on the dashboard Devices page. Handlers cannot leave bus mode.
-                One open request per device: a second call while one is pending answers the pending one.
+                One open request per device: a second call while one is pending answers the pending one
+                with `200`. The handler must be active and marked as a coordinator on the dashboard
+                Handlers page, otherwise `422` on `handler_id`. A wrong PIN answers `401` with
+                `code: pin_invalid` and counts towards the handler lock, as at trip start.
                 The other way out of bus mode is a dashboard revoke (`401 device_revoked` or the FCM `wipe`).
-            x-status: planned
+            x-status: implemented
             x-sprint: S3
             security:
                 - deviceToken: []
@@ -495,8 +520,18 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ReleaseRequest'
+                '200':
+                    description: A request was already pending; this is that request
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ReleaseRequest'
                 '401':
-                    $ref: '#/components/responses/DeviceUnauthorized'
+                    description: 'Device token rejected, or a wrong coordinator PIN (`code: pin_invalid`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
                 '422':
                     $ref: '#/components/responses/ValidationError'
                 '423':
@@ -516,7 +551,7 @@ paths:
                 dashboard may force the release; logged), then wipes bus data, releases Lock Task and
                 returns to the first-launch chooser. The device token stops working once the app
                 confirms the wipe, or after 24 hours.
-            x-status: planned
+            x-status: implemented
             x-sprint: S3
             security:
                 - deviceToken: []
@@ -537,6 +572,32 @@ paths:
                 '404':
                     $ref: '#/components/responses/NotFound'
 
+    /device/release-request/{request_id}/confirm:
+        post:
+            tags: [Device setup]
+            operationId: deviceConfirmRelease
+            summary: Confirm the tablet has wiped itself after an approved release
+            description: |
+                Sent once the app has wiped bus data. The device token stops working immediately.
+                Only an approved request of this tablet can be confirmed; anything else is `404`.
+                An approved tablet that never confirms is revoked by the server 24 hours after approval.
+            x-status: implemented
+            x-sprint: S3
+            security:
+                - deviceToken: []
+            parameters:
+                - name: request_id
+                  in: path
+                  required: true
+                  schema: { type: string, format: uuid }
+            responses:
+                '204':
+                    description: Confirmed; the device token is revoked
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
     /device/card-reads:
         post:
             tags: [Device setup]
@@ -547,9 +608,11 @@ paths:
                 dashboard Cards page; the tablet's field tools (coordinator PIN) read a card and post its
                 UID here. The read is pushed to that browser over WebSocket (`card_issue:<session_id>`,
                 message `card.read`), where the office links the card to a pupil. Accepted only while the
-                session is open (10 minutes) and only from a tablet of the same school. The UID is never
-                logged; nothing about a pupil is returned.
-            x-status: planned
+                session is open (10 minutes) and only from the tablet a transport coordinator claimed the
+                session on (`POST /device/card-issue-sessions/{session_id}/claims`, Q21, 7 Dec 2026); any
+                other tablet gets `403 coordinator_required`. The UID is never logged; nothing about a pupil
+                is returned. Limited to 60 reads per tablet per minute.
+            x-status: implemented
             x-sprint: S2
             security:
                 - deviceToken: []
@@ -564,14 +627,115 @@ paths:
                     description: Sent to the office browser
                 '401':
                     $ref: '#/components/responses/DeviceUnauthorized'
+                '403':
+                    description: 'No coordinator claimed the session on this tablet (`code: coordinator_required`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
                 '404':
-                    description: No open issue session with that id at this school (closed, expired or another school's)
+                    description: "No open issue session with that id at this school: closed, expired or another school's (`code: issue_session_closed`)"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                            example:
+                                message: The office's card issue session has ended. Ask them to open it again.
+                                code: issue_session_closed
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/TooManyRequests'
+
+    /device/card-issue-sessions:
+        get:
+            tags: [Device setup]
+            operationId: deviceCardIssueSessions
+            summary: List the card issue sessions open at the tablet's school
+            description: |
+                Card issue mode starts here: the tablet lists the open sessions and the coordinator picks the
+                one whose four-digit `code` the office's Cards page shows. Newest first; usually one.
+            x-status: implemented
+            x-sprint: S2
+            security:
+                - deviceToken: []
+            responses:
+                '200':
+                    description: Open sessions (closed and expired ones are left out)
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [data]
+                                properties:
+                                    data:
+                                        type: array
+                                        items:
+                                            $ref: '#/components/schemas/CardIssueSession'
+                '401':
+                    $ref: '#/components/responses/DeviceUnauthorized'
+
+    /device/card-issue-sessions/{session_id}/claims:
+        post:
+            tags: [Device setup]
+            operationId: deviceClaimCardIssueSession
+            summary: Open card issue mode on this tablet with a coordinator's PIN
+            description: |
+                Card issue mode needs a transport coordinator (Q21, 7 Dec 2026): after picking the session,
+                the coordinator enters their PIN and the session is tied to this tablet, so only it may send
+                card reads. A later claim on another tablet moves the session there. The office browser gets
+                `card.claimed` with the coordinator's name on `card_issue:<session_id>`. The handler must be
+                active and marked as a coordinator, otherwise `422` on `handler_id`. A wrong PIN answers
+                `401 pin_invalid` and counts towards the handler lock, as at trip start.
+            x-status: implemented
+            x-sprint: S4
+            security:
+                - deviceToken: []
+            parameters:
+                - name: session_id
+                  in: path
+                  required: true
+                  schema: { type: string, format: uuid }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            required: [handler_id, pin]
+                            properties:
+                                handler_id: { type: string, format: uuid }
+                                pin: { type: string, maxLength: 12 }
+            responses:
+                '201':
+                    description: The session is on this tablet
+                    content:
+                        application/json:
+                            schema:
+                                type: object
+                                required: [status]
+                                properties:
+                                    status: { type: string, enum: [claimed] }
+                '401':
+                    description: 'Device token rejected, or a wrong coordinator PIN (`code: pin_invalid`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                '404':
+                    description: 'No open issue session with that id at this school (`code: issue_session_closed`)'
                     content:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/Error'
                 '422':
                     $ref: '#/components/responses/ValidationError'
+                '423':
+                    description: 'Too many wrong coordinator PINs (`code: handler_locked`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
 
     /device/gps-tests:
         post:
@@ -700,6 +864,9 @@ paths:
                 Limits: 3 requests per phone per 15 minutes, 10 per day, 30 per client IP per hour →
                 `429` with `Retry-After`. A code is valid for 5 minutes; a new request replaces the
                 previous code.
+                The SMS is in Kiswahili when `Accept-Language` starts with `sw`, else in English. It
+                ends with the 11-character app hash on its own line, so the SMS Retriever API can
+                fill the code in; the whole message stays within 140 GSM-7 characters.
             x-status: implemented
             x-sprint: S1
             security: []
@@ -737,10 +904,13 @@ paths:
                 the fifth wrong code spends it and returns `429`, as does every later try, until a new
                 code is requested. A wrong, unknown or already used code is `422` with
                 `code: otp_invalid`; an expired one `422` with `code: otp_expired`. Wrong codes are also
-                limited to 30 per client IP per hour (`429`).
+                limited to 30 per client IP per hour (`429`). An install that is a live bus tablet
+                answers `409 install_in_bus_mode` before the code is checked (see `X-Install-Id`).
             x-status: implemented
             x-sprint: S1
             security: []
+            parameters:
+                - $ref: '#/components/parameters/InstallId'
             requestBody:
                 required: true
                 content:
@@ -754,6 +924,12 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ParentTokens'
+                '409':
+                    description: 'This install is a bus tablet (`code: install_in_bus_mode`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
                 '422':
                     $ref: '#/components/responses/ValidationError'
                 '429':
@@ -845,7 +1021,8 @@ paths:
                 Notes 04 §4 (revised 5 Dec 2026). A missing field keeps its value. Board and drop-off
                 alerts cannot be turned off while consent is active. Supersedes
                 `PUT /parent/notification-prefs`, which stays as an alias for the toggles.
-            x-status: planned
+                The language also picks the language of SMS and push text for this guardian.
+            x-status: implemented
             x-sprint: S3
             security:
                 - parentToken: []
@@ -880,7 +1057,11 @@ paths:
                 Board, drop-off, delay, trip started and card events for children on this guardian's
                 active links (N6), from the alerts the server sent them. First name and time only; no
                 coordinates, bus registration or staff names (N10). Wording follows N9.
-            x-status: planned
+                Implemented now for `boarded` and `alighted` (the other kinds follow with their pushes); an
+                alert sent by both push and SMS appears once, with the tap's id as `event_id`. An
+                out-of-range `days` or `limit` falls back to the default. Each read writes
+                `access_logs` (`view_history`) for every child listed (N7).
+            x-status: implemented
             x-sprint: S3
             security:
                 - parentToken: []
@@ -939,8 +1120,12 @@ paths:
                 active. Otherwise returns the last known state without any location. Every call writes
                 `access_logs` (N7). A child not linked to this guardian answers `404` (N6).
                 For streaming updates use the WebSocket channel `child:<student_id>` (see
-                `contracts/ws/`).
-            x-status: planned
+                `contracts/ws/`; not served yet, so poll this endpoint every 10 to 15 s for now).
+                Implemented: a child without this guardian's active consent also answers 404 (N4). The
+                ETA is for the child's own stop, or for the last stop (school) on a morning trip once the
+                child has boarded; it is null until the server has one. `last` is null before the
+                child's first trip.
+            x-status: implemented
             x-sprint: S3
             security:
                 - parentToken: []
@@ -955,6 +1140,12 @@ paths:
                                 $ref: '#/components/schemas/ChildLive'
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: 'The school is suspended for non-payment (`code: tenant_suspended`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
                 '404':
                     $ref: '#/components/responses/NotFound'
 
@@ -990,6 +1181,12 @@ paths:
                                 $ref: '#/components/schemas/ChildHistory'
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '403':
+                    description: 'The school is suspended for non-payment (`code: tenant_suspended`)'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
                 '404':
                     $ref: '#/components/responses/NotFound'
                 '422':
@@ -1041,8 +1238,11 @@ paths:
                 Acts on this guardian's own link to the child (pending or active; another child is
                 `404`). Consent is accepted only for the most recently published notice: an older
                 published version answers `409 notice_outdated`, an unknown one `422` on
-                `notice_version`. Giving consent again, or withdrawing when there is none, changes
-                nothing and answers the current state (so `Idempotency-Key` is not needed yet).
+                `notice_version`. Giving consent again under the same version, or withdrawing when
+                there is none, changes nothing and answers the current state (so `Idempotency-Key`
+                is not needed yet). Giving consent under a newer notice while consent is active (the
+                re-acknowledgement after a `material` change) replaces the consent with one under
+                that version; the child stays tracked throughout.
                 Consent makes the link `active`, bumps the rosters of the child's routes and asks
                 their tablets to resync; withdrawal turns the link back to `pending`.
             x-status: implemented
@@ -1083,8 +1283,12 @@ paths:
             tags: [Parent children]
             operationId: parentReportCardLost
             summary: Report the child's card lost
-            description: Deactivates the card at once on every tablet and notifies the school.
-            x-status: planned
+            description: |
+                Deactivates the card at once on every tablet (the roster version goes up and tablets
+                resync) and records it in the school's audit log; the school's Cards page lists it under
+                "Lost, not replaced". Works on any of the parent's own links, consented or not. Reporting
+                again changes nothing. Another family's child answers 404.
+            x-status: implemented
             x-sprint: S3
             security:
                 - parentToken: []
@@ -1163,7 +1367,7 @@ paths:
             summary: Register the phone's FCM token (parent mode)
             description: |
                 Stored with `owner_type = guardian`. A token another guardian held is moved to this one.
-                A token a tablet held (the install was in bus mode) is removed from the tablet (planned),
+                A token a tablet held (the install was in bus mode) is removed from the tablet,
                 so bus commands never reach a parent-mode install.
             x-status: implemented
             x-sprint: S2
@@ -1220,9 +1424,15 @@ paths:
             operationId: parentPhoneChange
             summary: Start a phone number change
             description: |
-                Sends an OTP to the new number; once the parent proves the new number the change waits
-                for school approval (N5). The old number keeps working until a school approves.
-            x-status: planned
+                Sends an OTP to the new number; once the parent proves the new number
+                (`parentVerifyPhoneChange`) the change waits for school approval (N5). The old number keeps
+                working until a school approves. Each school with a link to this parent decides for its own
+                links; the first approval also moves the parent's sign-in number and revokes every parent
+                token, so the app signs in again with the new number. A new change replaces an open one; a
+                change not decided within 14 days expires (`rejected`). The new number may not belong to
+                another parent (`422` on `new_phone`, with a deliberately vague message). Five starts per
+                parent per day (`429`).
+            x-status: implemented
             x-sprint: S4
             security:
                 - parentToken: []
@@ -1251,10 +1461,79 @@ paths:
                                 properties:
                                     request_id: { type: string, format: uuid }
                                     status:
-                                        type: string
-                                        enum: [otp_sent, pending_school_approval, approved, rejected]
+                                        $ref: '#/components/schemas/PhoneChangeStatus'
                 '401':
                     $ref: '#/components/responses/Unauthorized'
+                '422':
+                    $ref: '#/components/responses/ValidationError'
+                '429':
+                    $ref: '#/components/responses/TooManyRequests'
+
+    /parent/phone-change/{request_id}:
+        get:
+            tags: [Parent settings]
+            operationId: parentShowPhoneChange
+            summary: Poll a phone number change
+            x-status: implemented
+            x-sprint: S4
+            security:
+                - parentToken: []
+            parameters:
+                - name: request_id
+                  in: path
+                  required: true
+                  schema: { type: string, format: uuid }
+            responses:
+                '200':
+                    description: Current state
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PhoneChange'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
+
+    /parent/phone-change/{request_id}/verify:
+        post:
+            tags: [Parent settings]
+            operationId: parentVerifyPhoneChange
+            summary: Prove the new number with the code sent to it
+            description: |
+                A right code moves the change to `pending_school_approval`. Wrong and expired codes answer
+                like sign-in (`422 otp_invalid` / `otp_expired`, `429` after five wrong codes). Verifying a
+                change that is no longer waiting for its code answers its current state.
+            x-status: implemented
+            x-sprint: S4
+            security:
+                - parentToken: []
+            parameters:
+                - name: request_id
+                  in: path
+                  required: true
+                  schema: { type: string, format: uuid }
+            requestBody:
+                required: true
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                            additionalProperties: false
+                            required: [code]
+                            properties:
+                                code: { type: string, pattern: '^[0-9]{6}$' }
+            responses:
+                '200':
+                    description: Current state
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PhoneChange'
+                '401':
+                    $ref: '#/components/responses/Unauthorized'
+                '404':
+                    $ref: '#/components/responses/NotFound'
                 '422':
                     $ref: '#/components/responses/ValidationError'
                 '429':
@@ -1264,9 +1543,15 @@ paths:
         post:
             tags: [Parent settings]
             operationId: parentDataRequest
-            summary: Ask for access to, correction of or deletion of a child's data
-            description: Routed to the child's school. The school responds outside the app.
-            x-status: planned
+            summary: Use a data right (access, correction, deletion, objection)
+            description: |
+                With `student_id`, the request is about that child's data and goes to the child's school,
+                its controller (one of this parent's own links, pending or active; any other child is
+                `404`). Without `student_id`, it is about the parent's own TotoTwende account (phone,
+                sessions, links), which EELAM controls. The OTP sign-in counts as the identity check.
+                The school or EELAM answers outside the app. An open request of the same kind about the
+                same subject is answered with its id instead of a copy.
+            x-status: implemented
             x-sprint: S4
             security:
                 - parentToken: []
@@ -1279,11 +1564,17 @@ paths:
                         schema:
                             type: object
                             additionalProperties: false
-                            required: [student_id, kind]
+                            required: [kind]
                             properties:
-                                student_id: { type: string, format: uuid }
-                                kind: { type: string, enum: [access, correction, deletion] }
-                                note: { type: string, maxLength: 500 }
+                                student_id:
+                                    type: string
+                                    format: uuid
+                                    description: Omit for a request about the parent's own account.
+                                kind: { type: string, enum: [access, correction, deletion, objection] }
+                                note:
+                                    type: string
+                                    maxLength: 500
+                                    description: What the parent wants, in their words.
             responses:
                 '202':
                     description: Request recorded
@@ -1349,6 +1640,18 @@ components:
             in: header
             required: false
             schema: { type: string, enum: [android, ios] }
+        InstallId:
+            name: X-Install-Id
+            in: header
+            required: false
+            description: |
+                A UUID the app makes at first launch and again after a wipe or release (Q3, 7 Dec 2026).
+                One install is a parent phone or a bus tablet, never both: OTP verify answers
+                `409 install_in_bus_mode` for a live tablet's install, and enrolment answers
+                `409 install_in_parent_mode` while a parent is signed in on the install. A bus tablet that
+                takes a parent's push token signs that parent out of the install. Optional: an app that
+                sends none skips these checks.
+            schema: { type: string, format: uuid }
         AppMode:
             name: X-App-Mode
             in: header
@@ -1437,6 +1740,15 @@ components:
                     example:
                         message: Please update the app.
                         code: app_update_required
+        AppModeMismatch:
+            description: '`X-App-Mode` names the other API family (`code: app_mode_mismatch`). Any `/device/*` or `/parent/*` call can answer this.'
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+                    example:
+                        message: This request belongs to the other app mode.
+                        code: app_mode_mismatch
 
     schemas:
         # ------------------------------------------------------------ shared
@@ -1487,6 +1799,8 @@ components:
             description: Stable machine string. New codes may be added within v1; treat unknown codes as generic.
             enum:
                 - app_update_required
+                - app_mode_mismatch
+                - issue_session_closed
                 - device_revoked
                 - tenant_suspended
                 - pin_invalid
@@ -1561,6 +1875,16 @@ components:
                     type: string
                     maxLength: 140
                     description: Free text without children's names.
+        PhoneChangeStatus:
+            type: string
+            enum: [otp_sent, pending_school_approval, approved, rejected]
+        PhoneChange:
+            type: object
+            additionalProperties: false
+            required: [request_id, status]
+            properties:
+                request_id: { $ref: '#/components/schemas/Uuid' }
+                status: { $ref: '#/components/schemas/PhoneChangeStatus' }
         ReleaseRequest:
             type: object
             additionalProperties: false
@@ -1573,6 +1897,16 @@ components:
                 force:
                     type: boolean
                     description: The admin approved a release while un-synced events remain; wipe without waiting for sync.
+        CardIssueSession:
+            type: object
+            required: [id, code, expires_at]
+            properties:
+                id: { $ref: '#/components/schemas/Uuid' }
+                code:
+                    type: string
+                    pattern: '^[0-9]{4}$'
+                    description: Shown on the office's Cards page, so the coordinator picks the right session.
+                expires_at: { $ref: '#/components/schemas/Timestamp' }
         CardReadRequest:
             type: object
             additionalProperties: false
@@ -1589,8 +1923,10 @@ components:
             maxLength: 8192
             writeOnly: true
             description: |
-                Play Integrity API token (notes 07 §3.3), planned: checked at OTP verify and bus
-                enrolment to slow down abuse from fake apps and emulators. Ignored until the check ships.
+                Play Integrity API token (notes 07 §3.3) from a standard request, sent at OTP verify and
+                bus enrolment to slow down abuse from fake apps and emulators. In the pilot the server
+                only records the verdict after the request succeeds (log-only, D6): a missing, bad or
+                failing token never changes the response.
 
         # ------------------------------------------------------------ device
         EnrolRequest:
@@ -1653,6 +1989,9 @@ components:
                     feature_flags,
                 ]
             properties:
+                push_token_registered:
+                    type: boolean
+                    description: Whether the tablet still holds a push token. `false` after another install took it (Q3); fetch a new FCM token and register it.
                 server_time: { $ref: '#/components/schemas/Timestamp' }
                 ping_interval_s: { type: integer, minimum: 1, examples: [5] }
                 ping_upload_interval_s: { type: integer, minimum: 1, examples: [15] }
@@ -2115,13 +2454,19 @@ components:
                 phone_masked: { type: string, examples: ['+254 7•• ••• 678'] }
                 language: { type: string, enum: [en, sw] }
                 notification_prefs: { $ref: '#/components/schemas/NotificationPrefs' }
+                push_token_registered:
+                    type: boolean
+                    description: |
+                        On `GET` and `PATCH /parent/me`: whether this install (`X-Install-Id`, else any) still
+                        holds the parent's push token. `false` after another install took it (Q3): fetch a new
+                        FCM token and register it.
         NotificationPrefs:
             type: object
             description: Non-essential push categories only.
             additionalProperties: false
             properties:
-                delay: { type: boolean, description: Bus running late (push only, never SMS). }
-                trip_status: { type: boolean, description: Trip started / ended. }
+                delay: { type: boolean, description: 'Bus running late (push only, never SMS).' }
+                trip_status: { type: boolean, description: 'Trip started / ended.' }
         School:
             type: object
             description: The child's school. `office_phone` is the school office line; never a driver or handler number (N10).
@@ -2286,6 +2631,18 @@ components:
                 title: { type: string }
                 body_markdown: { type: string }
                 published_at: { $ref: '#/components/schemas/Timestamp' }
+                material:
+                    type: boolean
+                    description: >-
+                        true when this version is a material change (for example a new processor):
+                        a parent whose consent was given under an older version should be asked to
+                        read it and acknowledge again at the next app open, by giving consent with
+                        this `notice_version`.
+                acknowledge_by:
+                    $ref: '#/components/schemas/Timestamp'
+                    description: >-
+                        Present for a material change: consents under older versions lapse at this time,
+                        and the child gets no alerts until a guardian accepts this version.
         ConsentRequest:
             type: object
             additionalProperties: false
@@ -2342,8 +2699,18 @@ components:
             additionalProperties: false
             required: [type, student_id, event_id]
             properties:
-                type: { type: string, enum: [child.tap] }
+                type: { type: string, enum: [child.tap, child.no_tap_off] }
                 student_id: { $ref: '#/components/schemas/Uuid' }
                 event_id:
                     $ref: '#/components/schemas/Uuid'
                     description: The tap's id. Echo it to `POST /parent/push-receipts`.
+        ParentNoticePush:
+            description: |
+                FCM notification to a parent (reference; not an HTTP body) when a material change to the
+                privacy notice needs accepting, and again a week before the deadline. Title = school short
+                name. Open the privacy notice screen; consents under the older version lapse at the deadline.
+            type: object
+            additionalProperties: false
+            required: [type]
+            properties:
+                type: { type: string, enum: [privacy_notice.changed] }

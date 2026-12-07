@@ -10,7 +10,8 @@ database, no SMS, no auth rules beyond the basics. Use it when web-engine is not
 
 Fixed demo data:
     enrolment code   DEMO2026  (any 8 characters work)
-    handler PIN      123456    (Mary W. and John K.)
+    handler PIN      123456    (Mary W. and John K.; Mary W. is the transport coordinator)
+    card issue       session code 4821, always open (GET /mock/close-issue closes it)
     parent phone     0712 345 678, SMS code 123456 (printed here, never sent)
     card UIDs        04A1B2C3D4E5F6 (Amani), 04112233445566 (Baraka), 04AABBCCDDEEFF (Neema)
     uid_hash_key     demo-key  (hash = hex HMAC-SHA256(key, upper-case hex UID))
@@ -71,7 +72,11 @@ state = {
     "trips": {},  # trip id -> trip
     "taps": [],  # accepted taps
     "seen_events": set(),
+    "trip_events": {},  # client_event_id -> id (delay, breakdown, emergency)
+    "issue_session": str(uuid.uuid4()),  # the office's open card issue session
+    "issue_claimed": None,  # device token that claimed it
 }
+COORDINATORS = {"h1"}
 
 NOTICE = {
     "version": "2026-01",
@@ -182,6 +187,10 @@ class H(BaseHTTPRequestHandler):
             if p == "/mock/revoke":  # dev switch: every tablet is revoked from now on
                 state["revoked"] = True
                 return self.send(200, {"revoked": True})
+            if p == "/mock/close-issue":  # dev switch: the office closes its card session
+                state["issue_session"] = str(uuid.uuid4())
+                state["issue_claimed"] = None
+                return self.send(200, {"closed": True})
             if p == "/mock/unrevoke":
                 state["revoked"] = False
                 return self.send(200, {"revoked": False})
@@ -246,6 +255,45 @@ class H(BaseHTTPRequestHandler):
                 return self.err(404, "No such trip.", "not_found")
             tr["status"] = "ended"
             return self.send(200, {"trip_id": m.group(1), "status": "ended", "ended_at": iso(now())})
+        m = re.fullmatch(r"trips/([^/]+)/events", p)
+        if m and verb == "POST":
+            b = self.body()
+            tr = state["trips"].get(m.group(1))
+            if not tr:
+                return self.err(404, "No such trip.", "not_found")
+            cid = b["client_event_id"]
+            if cid in state["trip_events"]:
+                return self.send(200, {"status": "duplicate", "id": state["trip_events"][cid]})
+            if tr["status"] != "active":
+                return self.err(409, "The trip has ended. Call the school office.", "trip_not_active")
+            state["trip_events"][cid] = str(uuid.uuid4())
+            print("   %s report on trip %s" % (b.get("kind", "").upper(), m.group(1)))
+            return self.send(201, {"status": "accepted", "id": state["trip_events"][cid]})
+        if p == "card-issue-sessions" and verb == "GET":
+            return self.send(200, {"data": [{"id": state["issue_session"], "code": "4821",
+                                             "expires_at": iso(now() + timedelta(minutes=10))}]})
+        m = re.fullmatch(r"card-issue-sessions/([^/]+)/claims", p)
+        if m and verb == "POST":
+            b = self.body()
+            if m.group(1) != state["issue_session"]:
+                return self.err(404, "The office's card issue session has ended. Ask them to open it again.", "issue_session_closed")
+            if b.get("handler_id") not in COORDINATORS:
+                return self.send(422, {"message": "This handler is not a transport coordinator.", "code": "validation_failed",
+                                       "errors": {"handler_id": ["This handler is not a transport coordinator."]}})
+            if b.get("pin") != PIN:
+                return self.err(401, "Wrong PIN.", "pin_invalid")
+            state["issue_claimed"] = self.bearer()
+            return self.send(201, {"status": "claimed"})
+        if p == "card-reads" and verb == "POST":
+            b = self.body()
+            if b.get("issue_session_id") != state["issue_session"]:
+                return self.err(404, "The office's card issue session has ended. Ask them to open it again.", "issue_session_closed")
+            if state["issue_claimed"] != self.bearer():
+                return self.err(403, "No coordinator claimed the session on this tablet.", "coordinator_required")
+            if not re.fullmatch(r"[0-9A-Fa-f]{8}([0-9A-Fa-f]{6}|[0-9A-Fa-f]{12})?", b.get("uid", "")):
+                return self.send(422, {"message": "Invalid UID.", "code": "validation_failed", "errors": {"uid": ["Invalid UID."]}})
+            print("   card read for the office: ....%s" % b["uid"][-4:].upper())
+            return self.send(202)
         if p == "taps" and verb == "POST":
             results = []
             for t in self.body().get("taps", []):
@@ -319,6 +367,23 @@ class H(BaseHTTPRequestHandler):
         if p == "children":
             sids = list(state["consent"].keys()) if phone == PARENT_PHONE else []
             return self.send(200, {"data": [child(s) for s in sids]})
+        m = re.fullmatch(r"children/([^/]+)/live", p)
+        if m:
+            sid = m.group(1)
+            if state["consent"].get(sid) != "active":
+                return self.err(404, "Not found.", "not_found")
+            trip = next(((tid, tr) for tid, tr in state["trips"].items() if tr["status"] == "active"), None)
+            if not trip:
+                taps = [t for t in state["taps"] if t["student_id"] == sid]
+                last = {"state": "boarded" if taps[-1]["kind"] == "board" else "alighted", "at": taps[-1]["at"]} if taps else None
+                return self.send(200, {"trip_active": False, "last": last})
+            stop = next(st for st in STOPS if st["id"] == next(s for s in STUDENTS if s["id"] == sid)["stop_id"])
+            return self.send(200, {
+                "trip_active": True, "trip_id": trip[0], "bus": None,
+                "eta": {"stop_id": stop["id"], "stop_name": stop["name"], "eta_at": iso(now() + timedelta(minutes=12)),
+                        "confidence": "normal"},
+                "child_state": child_state(sid, trip[1]["direction"]),
+            })
         m = re.fullmatch(r"children/([^/]+)/history", p)
         if m:
             return self.send(200, {"days": int(q.get("days", 7)), "data": history(m.group(1)), "next_cursor": None})

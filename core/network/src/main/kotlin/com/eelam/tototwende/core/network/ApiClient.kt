@@ -42,13 +42,15 @@ object ErrorCodes {
     const val PIN_INVALID = "pin_invalid"
     const val HANDLER_LOCKED = "handler_locked"
     const val TRIP_ALREADY_ACTIVE = "trip_already_active"
+    const val TRIP_NOT_ACTIVE = "trip_not_active"
+    const val ISSUE_SESSION_CLOSED = "issue_session_closed"
     const val OTP_INVALID = "otp_invalid"
     const val OTP_EXPIRED = "otp_expired"
     const val TERM_REVERIFICATION_REQUIRED = "term_reverification_required"
     const val NOTICE_OUTDATED = "notice_outdated"
     val USED = setOf(
         APP_UPDATE_REQUIRED, DEVICE_REVOKED, TENANT_SUSPENDED, PIN_INVALID, HANDLER_LOCKED,
-        TRIP_ALREADY_ACTIVE, OTP_INVALID, OTP_EXPIRED, TERM_REVERIFICATION_REQUIRED, NOTICE_OUTDATED,
+        TRIP_ALREADY_ACTIVE, TRIP_NOT_ACTIVE, ISSUE_SESSION_CLOSED, OTP_INVALID, OTP_EXPIRED, TERM_REVERIFICATION_REQUIRED, NOTICE_OUTDATED,
     )
 }
 

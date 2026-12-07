@@ -1,0 +1,50 @@
+# detekt rules on top of the defaults (buildUponDefaultConfig). Kept close to the
+# handbook's style: Compose screens are long, PascalCase and take many parameters.
+config:
+  validation: true
+
+complexity:
+  LongMethod:
+    threshold: 80
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 12
+    ignoreDefaultParameters: true
+    ignoreAnnotated: ['Composable', 'Inject', 'AssistedInject']
+  CyclomaticComplexMethod:
+    threshold: 20
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    thresholdInFiles: 30
+    thresholdInClasses: 25
+    thresholdInInterfaces: 30
+    thresholdInObjects: 25
+    ignorePrivate: true
+  LargeClass:
+    threshold: 700
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable', 'Test']
+  TopLevelPropertyNaming:
+    constantPattern: '[A-Z][A-Za-z0-9_]*'
+
+style:
+  # ktlint owns line length (.editorconfig, max_line_length).
+  MaxLineLength:
+    active: false
+  # Colours, sizes and timeouts read better in place than as named constants here.
+  MagicNumber:
+    active: false
+  # Sync and network code stop early on each kind of answer.
+  ReturnCount:
+    max: 6
+    excludeGuardClauses: true
+  ThrowsCount:
+    max: 4
+  UnusedPrivateMember:
+    ignoreAnnotated: ['Preview']
+  WildcardImport:
+    active: true
+

@@ -33,6 +33,8 @@ class ParentApi(
     suspend fun history(studentId: String, days: Int? = null, cursor: String? = null, limit: Int? = null): ApiResult<ChildHistory> =
         ApiClient.call { service.history(studentId, days, cursor, limit) }
 
+    suspend fun live(studentId: String): ApiResult<ChildLive> = ApiClient.call { service.live(studentId) }
+
     suspend fun privacyNotice(lang: String, studentId: String? = null): ApiResult<PrivacyNotice> =
         ApiClient.call { service.privacyNotice(lang, studentId) }
 

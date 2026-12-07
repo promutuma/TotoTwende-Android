@@ -53,6 +53,7 @@ class ParentSession @Inject constructor(
     private val mutex = Mutex()
 
     @Volatile private var accessToken: String? = null
+
     @Volatile private var accessExpiresAt: Long = 0
 
     private val _auth = MutableStateFlow(if (stores.parent.contains(KEY_REFRESH)) AuthState.SIGNED_IN else AuthState.NEEDS_SIGN_IN)
